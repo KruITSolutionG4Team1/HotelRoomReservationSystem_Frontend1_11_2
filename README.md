@@ -1,75 +1,44 @@
-# Nuxt Minimal Starter
+# Harbor & House · Hotel Reservation System
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+A Nuxt 4 starter for a hotel reservation experience with customer, administration, front desk, housekeeping, and system administration areas.
+
+## Requirements
+
+- Node.js 20 or newer
+- npm
 
 ## Setup
 
-Make sure to install dependencies:
-
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
-```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
+cp .env.example .env
 npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
 ```
 
-## Production
+Open the local URL shown by Nuxt (usually `http://localhost:3000`). The API base is optional; set `NUXT_PUBLIC_API_BASE` in `.env` when a backend is available.
 
-Build the application for production:
+## Project structure
+
+Nuxt uses `app/pages` for file-based routes, `app/layouts` for page shells, and `app/components` for reusable UI. Feature areas are grouped by role. `app/services` contains backend integration points, `app/stores` uses Nuxt state, and `app/composables` and `app/utils` hold shared helpers.
+
+The pages are starter screens with empty states. Connect them to backend data and complete each workflow as the API becomes available.
+
+## Main routes
+
+- `/` – redirects to the customer home page
+- `/customer/home` – hotel landing page
+- `/customer/room-list` – room browsing
+- `/auth/login` – sign in
+- `/admin/dashboard` – administration
+- `/frontdesk/dashboard` – front desk
+- `/housekeeping/dashboard` – housekeeping
+- `/superadmin/dashboard` – system administration
+
+## Commands
 
 ```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+npm run dev       # Start local development
+npm run build     # Build for production
+npm run generate  # Generate a static site
+npm run preview   # Preview a production build
 ```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
