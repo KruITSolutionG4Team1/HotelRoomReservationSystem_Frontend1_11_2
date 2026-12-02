@@ -12,10 +12,6 @@ const features = [
   <main>
     <section class="hero">
       <p class="eyebrow">Welcome to Grand Harbor</p>
-      <div>
-        <Icon name="lucide:home" class="text-blue-500" />
-        
-      </div>
       <h1>A better stay<br /><span>starts here.</span></h1>
       <p class="hero-copy">Thoughtful rooms, simple reservations, and a warm welcome from arrival to checkout.</p>
       <NuxtLink class="button button-primary" to="/customer/room-list">Explore rooms <span aria-hidden="true">→</span></NuxtLink>
