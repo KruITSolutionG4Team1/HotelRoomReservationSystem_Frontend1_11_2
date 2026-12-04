@@ -11,7 +11,7 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
-    '/': { redirect: '/customer/home' },
+    '/': { redirect: '/auth/login' },
   },
   vite: {
     plugins: [
