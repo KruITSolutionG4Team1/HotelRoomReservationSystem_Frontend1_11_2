@@ -1,93 +1,66 @@
-import axios from "axios";
-import type {
-    ApiErrorResponse,
-    AxiosError,
-    InternalAxiosRequestConfig
-}from 'axios'
+import axios, { type InternalAxiosRequestConfig } from 'axios'
+import { normalizeApiError } from '~/utils/normalizeApiError'
 
-import { useToast } from "~/composables/useToast";
+function resolveBaseUrl(rawUrl: unknown): string {
+  const cleaned = String(rawUrl || 'http://localhost:8000')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/api(?:\/v1)?$/, '')
 
-export default defineNuxtPlugin(()=>{
-    const config = useRuntimeConfig()
+  return `${cleaned}/api/v1`
+}
 
-    const toast = useToast()
+export default defineNuxtPlugin((nuxtApp) => {
+  const config = useRuntimeConfig()
+  const baseURL = resolveBaseUrl(config.public.apiBaseUrl)
+  const authMode = config.public.apiAuthMode
 
-    const token = useCookie<string | null>(
-        'hotel_access_token',
-        {
-            default: ()=> null,
-            sameSite:'lax',
-            secure:import.meta.env.PROD,
-            path:'/'
+  const api = axios.create({
+    baseURL,
+    timeout: 15000,
+    withCredentials: authMode === 'cookie',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+  })
+
+  // Request interceptor
+  api.interceptors.request.use(
+    async (request: InternalAxiosRequestConfig) => {
+      if (request.skipAuthHandling || request.isPublic) {
+        request.headers.delete('Authorization')
+        return request
+      }
+
+      if (authMode === 'bearer') {
+        const token = await nuxtApp.$auth?.getAccessToken?.()
+
+        if (token) {
+          request.headers.set('Authorization', `Bearer ${token}`)
+        } else {
+          request.headers.delete('Authorization')
         }
-    )
-    const api = axios.create({
-        baseURL:config.public.apiBase,
-        timeout:15000,
-        headers:{
-            'Content-Type' :'application/json',
-            Accept:'application/json'
-        }
-    })
-    api.interceptors.request.use(
-        (request:InternalAxiosRequestConfig)=>{
-            if(token.value){
-                request.headers.Authorization = `Bearer ${token.value}`
-            }
-            return request
-        },
-        (error:AxiosError) => {
-            return Promise.reject(error)
-        }
-    )
+      }
 
-    api.interceptors.response.use(
-        response => {
-            return response
-        },
-        (error:AxiosError<ApiErrorResponse>)=>{
-            if(!error.response){
-                toast.error(
-                    'Cannot connect to server, Please check your internet connection.'
-                )
-                return Promise.reject(error)
-            }
-           const status = error.response.status
-           const message = error.request.data?.message
-           
-           switch (status) {
-                case 400:
-                    toast.error(message||`Invalid request.`)
-                break;
-                case 401:
-                    if(!error.config?.skipAuthHandling){
-                        token.value = null
-                    }
-                    toast.error(message|| 'Your session has expired.Please login again.')
-                break
-                case 403:
-                    toast.error(message||'You do not have permission.')
-                break
-                case 404:
-                    toast.error(message || 'Requested resource was not found.')
-                break
-                case 422:
-                    toast.error(message || 'Please check your submitted information.')
-                break
-                case 500:
-                    toast.error('Internet server error, Please try again leter.')
-                default:
-                    toast.error(message || 'Something went wrong!')
-                
-           }
-           return Promise.reject(error)
-        }
-    )
-
-    return{
-        provide:{
-            api
-        }
+      return request
+    },
+    (error: unknown) => {
+      return Promise.reject(normalizeApiError(error))
     }
-})
+  )
 
+  // Response interceptor
+  api.interceptors.response.use(
+    (response) => response,
+    (error: unknown) => {
+      return Promise.reject(normalizeApiError(error))
+    }
+  )
+
+  return {
+    provide: {
+      api,
+    },
+  }
+})

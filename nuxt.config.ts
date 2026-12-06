@@ -7,8 +7,9 @@ export default defineNuxtConfig({
   css: ['~/assets/styles/main.css'],
   runtimeConfig: {
     public: {
-      apiBase: '',
-    },
+      apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:8000',
+      apiAuthMode: process.env.NUXT_PUBLIC_API_AUTH_MODE || 'bearer',
+    }
   },
   routeRules: {
     '/': { redirect: '/customer/home' },
