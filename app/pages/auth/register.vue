@@ -230,7 +230,7 @@ async function handleSubmit() {
   <div class="register-card">
 
     <!-- Header -->
-    <div class="register-header">
+    <div class="register-header font-display">
       <h1>Create Account</h1>
 
       <p>
@@ -645,7 +645,7 @@ async function handleSubmit() {
 }
 
 .register-header h1 {
-  font-family: Georgia, serif;
+  font-family: "display", serif;
   font-size: 34px;
   font-weight: 600;
   color: #233548;
