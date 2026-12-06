@@ -1,7 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap");
 @import "tailwindcss";
 @import "./variables.css";
 
 @theme {
+
   --ink: #19362f;
   --ink-soft: #52655f;
   --muted: #82908a;
@@ -16,9 +18,13 @@
   --font-display: "Playfair Display", serif;
   --font-sans: "Inter", sans-serif;
 
+  --font-display: "Playfair Display", serif;
   /* Your Aurelia Grand Hotel color tokens */
   --color-primary: #26364A;
   --color-secondary: #34495E;
   --color-accent: #D6C2A3;
   --color-surface: #F7F5F0;
 }
+
+
+

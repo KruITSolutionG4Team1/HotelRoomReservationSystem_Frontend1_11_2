@@ -37,8 +37,11 @@ const validateForm = () => {
   }
 
   // Password validation
-  if (!password.value) {
+  if (!password.value.trim()) {
     passwordError.value = 'Password is required.'
+    isValid = false
+  } else if (password.value.trim().length < 8) {
+    passwordError.value = 'Password must be at least 8 characters'
     isValid = false
   }
 
@@ -123,8 +126,8 @@ const handlesLogin = async () => {
               </div>
               <div class="mt-4">
                 <label for="password" class="block text-gray-900 text-sm font-bold mb-2">Password</label>
-                <div class="relative">
-                    <Icon name="ic:baseline-lock" class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                <div class="relative ">
+                    <Icon name="ic:baseline-lock" class="absolute left-3 top-[1.5rem] h-5 w-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
                     <input 
                     :type="showPassword ? 'text' : 'password'"
                     v-model="password" id="password" placeholder="Enter your password" class="w-full
@@ -138,7 +141,7 @@ const handlesLogin = async () => {
                     rounded-[7px]
                     text-base">
                     <button type="button" @click="showPassword = !showPassword"
-                    class="absolute right-3 top-2 translate-y-0.5"
+                    class="absolute right-3 top-3 translate-y-0.5"
                     >
                         <Icon
                             :name="showPassword ? 'lucide:eye-off' : 'lucide:eye'"
