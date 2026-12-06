@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// import FormLabel from './FormLabel.vue'
-// import ValidationMessage from './ValidationMessage.vue'
+import FormLabel from './FormLabel.vue'
+import ValidationMessage from './ValidationMessage.vue'
 
 export interface Props {
   label?: string
