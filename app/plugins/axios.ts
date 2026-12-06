@@ -1,6 +1,6 @@
 import axios from "axios";
+import type { ApiErrorResponse } from "#imports";
 import type {
-    ApiErrorResponse,
     AxiosError,
     InternalAxiosRequestConfig
 }from 'axios'

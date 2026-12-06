@@ -1,7 +1,7 @@
 import type { AxiosInstance } from "axios";
 
 declare module '#app' {
-    interface useNuxtApp{
+    interface NuxtApp{
         $api:AxiosInstance
     }
 }

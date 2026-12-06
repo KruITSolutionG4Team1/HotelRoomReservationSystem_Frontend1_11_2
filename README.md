@@ -42,3 +42,86 @@ npm run build     # Build for production
 npm run generate  # Generate a static site
 npm run preview   # Preview a production build
 ```
+
+# Hotel Room Reservation System — Frontend
+
+Frontend web application for the Hotel Room Reservation System, built with **Nuxt 4**, **Vue 3**, **TypeScript**, **Tailwind CSS**, and **Pinia**.
+
+---
+
+## Tech Stack
+
+- **Framework:** Nuxt 4 / Vue 3 (Composition API, `<script setup>`)
+- **Language:** TypeScript (`strict: true`)
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`)
+- **State Management:** Pinia (`@pinia/nuxt`)
+- **HTTP Client:** Axios (`app/services/api.ts`)
+- **Icons:** `@nuxt/icon`
+
+---
+
+## Getting Started
+
+### 1. Install Dependencies
+
+```bash
+npm install
+
+
+app/
+├── services/
+│   └── api.ts               # Canonical singleton Axios client (useApi) & auth session bridge
+├── types/
+│   └── api.ts               # Shared response, error, Axios config, and auth session contracts
+└── utils/
+    └── normalizeApiError.ts # Centralized HTTP, timeout, network, and validation error normalizer
+
+## Shared HTTP Client & Error Contract
+
+All network requests in the frontend are routed through a single shared Axios client (`app/services/api.ts`) paired with a centralized error normalizer (`app/utils/normalizeApiError.ts`) and strict TypeScript contracts (`app/types/api.ts`).
+
+---
+
+### 1. Client Architecture & Lifecycle (`useApi`)
+
+- **Singleton Instance:** `useApi()` initializes and caches one `AxiosInstance` so interceptors and default headers are never duplicated across requests.
+- **Base URL Normalization (`/api/v1`):** `resolveBaseUrl()` reads `NUXT_PUBLIC_API_BASE` from runtime config, strips trailing slashes, and ensures `/api/v1` is always appended once (falling back to `/api/v1` if unset).
+- **Timeout & Headers:** Configured once with `timeout: 15000` (15 seconds), `Content-Type: application/json`, and `Accept: application/json`.
+- **Credential Policy (`withCredentials`):** Controlled in one place via `NUXT_PUBLIC_API_WITH_CREDENTIALS` (`false` by default for `Authorization: Bearer` tokens; set to `true` only if backend switches to HttpOnly cookie sessions).
+
+---
+
+### 2. Custom Request Flags
+
+The shared client extends Axios's `AxiosRequestConfig` and `InternalAxiosRequestConfig` with two per-request flags:
+
+| Flag | Type | Default | Behavior |
+| :--- | :--- | :--- | :--- |
+| `skipAuth` | `boolean` | `false` | Skips reading the access token and explicitly removes `Authorization` from the outgoing request headers (use for public endpoints). |
+| `skipAuthHandling` | `boolean` | `false` | Bypasses the global `401 Unauthorized` session-expiry callback in the response interceptor (use for `/auth/login`, `/auth/register`, or token refresh routes). |
+
+#### Usage Examples
+
+```typescript
+import { useApi } from '~/services/api'
+import type { ApiResponse } from '~/types/api'
+
+const api = useApi()
+
+// 1. Standard authenticated request (attaches Authorization: Bearer <token>)
+const { data } = await api.get<ApiResponse<Room[]>>('/rooms')
+
+// 2. Public endpoint (no Authorization header sent)
+const { data: publicRooms } = await api.get<ApiResponse<Room[]>>('/rooms/public', {
+  skipAuth: true,
+})
+
+// 3. Authentication endpoint (no Bearer header + suppresses global 401 redirect)
+const { data: authData } = await api.post<ApiResponse<LoginPayload>>(
+  '/auth/login',
+  { email, password },
+  {
+    skipAuth: true,
+    skipAuthHandling: true,
+  }
+)
