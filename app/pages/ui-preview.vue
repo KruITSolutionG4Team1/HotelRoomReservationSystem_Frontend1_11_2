@@ -1,26 +1,29 @@
 <script setup lang="ts">
+import type { SelectOption } from '~/components/common/BaseSelect.vue';
+
 definePageMeta(
     {layout: false}
 )
-const currentPage = ref(1)
-const pageLoading = ref(false)
+const roomStatus = ref('')
+const isLoadingOptions = ref(false)
 
-const handlePageChange = (page: number) => {
-  pageLoading.value = true
-  setTimeout(() => {
-    pageLoading.value = false
-  }, 600)
-}
+const statusOptions: SelectOption[] = [
+  { label: 'Available', value: 'available' },
+  { label: 'Occupied', value: 'occupied' },
+  { label: 'Cleaning', value: 'cleaning' },
+  { label: 'Maintenance (Unavailable)', value: 'maintenance', disabled: true },
+]
 </script>
 
 <template>
-<CommonBasePagination
-    v-model="currentPage"
-    :total-pages="12"
-    :total-items="115"
-    :page-size="10"
-    :loading="pageLoading"
-    @change="handlePageChange"
+    <div class="w-100">
+<CommonBaseSelect
+    v-model="roomStatus"
+    label="Room Status"
+    placeholder="Select room status"
+    :options="statusOptions"
+    :loading="isLoadingOptions"
+    
   />
- 
+    </div>
 </template>
