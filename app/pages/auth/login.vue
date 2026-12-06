@@ -84,7 +84,7 @@ const handlesLogin = async () => {
 <template>
     <div class="
     w-full
-    max-w-[500px]
+    max-w-[600px]
     mx-auto
     my-4
     sm:my-6
@@ -94,21 +94,21 @@ const handlesLogin = async () => {
     md:p-8
     rounded-xl
     shadow-lg
-    bg-[#f5f5f5]
+    bg-[#ffffff]
   "
   >
     <div class="mb-6 border-b border-[#b3acac] pb-4">
-        <p class="font-bold font-display text-2xl sm:text-3xl text-[#0d0e30]" >Welcome Back</p>
-        <p class="text-[15px] text-gray-600 mt-2" >Sign in with your email and password. You will be redirected to your authorized portal.  </p>
+        <p class="font-bold font-display text-2xl sm:text-4xl text-[#0d0e30]" >Welcome Back</p>
+        <p class="text-[15px] text-gray-600 mt-4" >Sign in with your email and password. You will be redirected to your authorized portal.  </p>
     </div>
           <form @submit.prevent = "handlesLogin">
             <div class="relative">
               <label for="email" class="block text-gray-900 text-sm font-bold mb-2">Email Address</label>
               <div class="relative">
-                <Icon name="ic:baseline-local-post-office" class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                <Icon name="ic:baseline-local-post-office" class="absolute left-3 top-[1.5rem] h-5 w-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
                 <input type="email" v-model.trim="email" id="email" placeholder="name@stayhotel.com" class="w-full
-                bg-[#d8d4d4]
-                border border-[#aa9d9d]
+                bg-[#fcfcfc]
+                border border-[#e5e7eb]
                 focus:outline-none
                 focus:ring-2 focus:ring-blue-300
                 py-3
@@ -131,8 +131,8 @@ const handlesLogin = async () => {
                     <input 
                     :type="showPassword ? 'text' : 'password'"
                     v-model="password" id="password" placeholder="Enter your password" class="w-full
-                    bg-[#d8d4d4]
-                    border border-[#aa9d9d]
+                    bg-[#fcfcfc]
+                    border border-[#e5e7eb]
                     focus:outline-none
                     focus:ring-2 focus:ring-blue-300
                     py-3
@@ -178,7 +178,7 @@ const handlesLogin = async () => {
               </div>
 
               <div class="mt-6 mb-4">
-                <button class="bg-[#12253a] text-white font-bold py-2 px-4 rounded-[7px] cursor-pointer active:scale-95 w-full hover:bg-[#0d1e30] transition duration-300">Sign In</button>
+                <button class="bg-[#12253a] text-white font-bold py-4 px-4 rounded-[7px] cursor-pointer active:scale-95 w-full hover:bg-[#0d1e30] transition duration-300">Sign In</button>
               </div>
           </form>
 
