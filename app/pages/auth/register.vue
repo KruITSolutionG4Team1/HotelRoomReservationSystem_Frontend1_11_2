@@ -645,7 +645,7 @@ async function handleSubmit() {
 }
 
 .register-header h1 {
-  font-family: "display", serif;
+  font-family: "Playfair Display", serif;
   font-size: 34px;
   font-weight: 600;
   color: #233548;
