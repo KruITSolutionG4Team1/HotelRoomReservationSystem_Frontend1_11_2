@@ -1,40 +1,34 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
+import { useNotificationStore } from '~/stores/notificationStore'
 import type { ToastType } from '~/types/toast'
 
-const { toasts, remove } = useToast()
+const store = useNotificationStore()
+const { toasts } = storeToRefs(store)
 
-const stylesByType: Record<
+const styleMap: Record<
   ToastType,
-  {
-    card: string
-    accentBar: string
-    badge: string
-    label: string
-  }
+  { container: string; icon: string; title: string }
 > = {
   success: {
-    card: 'border-emerald-200/80 bg-[#FAF9F6] text-slate-800',
-    accentBar: 'bg-emerald-600',
-    badge: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
-    label: 'Confirmed',
+    container: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+    icon: 'text-emerald-600',
+    title: 'text-emerald-900',
   },
   error: {
-    card: 'border-rose-200/80 bg-[#FAF9F6] text-slate-800',
-    accentBar: 'bg-rose-600',
-    badge: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
-    label: 'Error',
+    container: 'border-red-200 bg-red-50 text-red-900',
+    icon: 'text-red-600',
+    title: 'text-red-900',
   },
   warning: {
-    card: 'border-amber-200/90 bg-[#FAF9F6] text-slate-800',
-    accentBar: 'bg-amber-500',
-    badge: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
-    label: 'Notice',
+    container: 'border-amber-200 bg-amber-50 text-amber-900',
+    icon: 'text-amber-600',
+    title: 'text-amber-900',
   },
   info: {
-    card: 'border-slate-200 bg-[#FAF9F6] text-slate-800',
-    accentBar: 'bg-slate-800',
-    badge: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
-    label: 'Update',
+    container: 'border-sky-200 bg-sky-50 text-sky-900',
+    icon: 'text-sky-600',
+    title: 'text-sky-900',
   },
 }
 </script>
@@ -42,55 +36,128 @@ const stylesByType: Record<
 <template>
   <Teleport to="body">
     <div
-      class="pointer-events-none fixed top-5 right-5 z-50 flex w-full max-w-sm flex-col gap-3"
       aria-live="polite"
       aria-atomic="false"
+      class="pointer-events-none fixed right-4 top-4 z-50 flex w-full max-w-sm flex-col gap-3"
     >
-      <TransitionGroup
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="translate-y-2 opacity-0 sm:translate-x-4 sm:translate-y-0"
-        enter-to-class="translate-y-0 opacity-100 sm:translate-x-0"
-        leave-active-class="transition duration-150 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
+      <TransitionGroup name="toast">
         <div
           v-for="toast in toasts"
           :key="toast.id"
-          role="status"
-          :class="stylesByType[toast.type].card"
-          class="pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border p-4 shadow-lg backdrop-blur-sm"
+          role="alert"
+          class="pointer-events-auto flex items-start gap-3 rounded-lg border p-4 shadow-lg"
+          :class="styleMap[toast.type].container"
         >
-          <!-- Left luxury accent strip -->
-          <span
-            :class="stylesByType[toast.type].accentBar"
-            class="mt-0.5 h-10 w-1 shrink-0 rounded-full"
-          />
+          <!-- Status Icon -->
+          <span class="mt-0.5 shrink-0" :class="styleMap[toast.type].icon">
+            <!-- Success -->
+            <svg
+              v-if="toast.type === 'success'"
+              class="h-5 w-5"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
+                clip-rule="evenodd"
+              />
+            </svg>
 
-          <div class="min-w-0 flex-1">
-            <div class="mb-1 flex items-center gap-2">
-              <span
-                :class="stylesByType[toast.type].badge"
-                class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium tracking-wide uppercase"
-              >
-                {{ stylesByType[toast.type].label }}
-              </span>
-            </div>
-            <p class="text-sm leading-snug font-medium text-slate-800">
+            <!-- Error -->
+            <svg
+              v-else-if="toast.type === 'error'"
+              class="h-5 w-5"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+
+            <!-- Warning -->
+            <svg
+              v-else-if="toast.type === 'warning'"
+              class="h-5 w-5"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+
+            <!-- Info -->
+            <svg
+              v-else
+              class="h-5 w-5"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </span>
+
+          <!-- Text Content -->
+          <div class="min-w-0 flex-1 text-sm">
+            <p
+              v-if="toast.title"
+              class="font-semibold leading-5"
+              :class="styleMap[toast.type].title"
+            >
+              {{ toast.title }}
+            </p>
+            <p class="wrap-break-word leading-5" :class="{ 'mt-0.5': toast.title }">
               {{ toast.message }}
             </p>
           </div>
 
+          <!-- Dismiss Button -->
           <button
+            v-if="toast.dismissible"
             type="button"
-            aria-label="Dismiss notification"
-            class="rounded-md px-1.5 py-0.5 text-sm font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-            @click="remove(toast.id)"
+            aria-label="Close notification"
+            class="shrink-0 rounded p-1 opacity-70 transition hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-current"
+            @click="store.removeToast(toast.id)"
           >
-            ✕
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path
+                d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
+              />
+            </svg>
           </button>
         </div>
       </TransitionGroup>
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.25s ease;
+}
+
+.toast-enter-from {
+  opacity: 0;
+  transform: translateX(24px);
+}
+
+.toast-leave-to {
+  opacity: 0;
+  transform: translateX(24px);
+}
+</style>
