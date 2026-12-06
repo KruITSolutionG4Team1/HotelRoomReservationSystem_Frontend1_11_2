@@ -4,7 +4,7 @@ definePageMeta({ layout: 'auth' })
 const title = 'Forgot Password'
 </script>
 
-<template>
+<templateq>
   <section class="page-shell">
     <header class="page-heading">
       <p class="eyebrow">auth</p>
@@ -15,4 +15,4 @@ const title = 'Forgot Password'
       <CommonEmptyState title="Nothing to show yet" description="Connect this page to hotel data and actions to get started." />
     </div>
   </section>
-</template>
+</templateq>
