@@ -42,6 +42,7 @@ npm run build     # Build for production
 npm run generate  # Generate a static site
 npm run preview   # Preview a production build
 ```
+<<<<<<< Updated upstream
 
 # Hotel Room Reservation System — Frontend
 
@@ -125,3 +126,42 @@ const { data: authData } = await api.post<ApiResponse<LoginPayload>>(
     skipAuthHandling: true,
   }
 )
+=======
+# Shared HTTP Client & API Contract
+
+## Overview
+All API requests must use the canonical shared Axios client exported from `app/services/api.ts` (`useApi()` or the thin `apiClient` wrapper). Do not create separate Axios instances or call `$fetch` directly.
+
+## Environment Configuration
+Copy `.env.development.example` (or `.env.production.example`) to `.env`. Keep `.env.example` secret-free.
+
+| Variable | Description | Default |
+| --- | --- | --- |
+| `NUXT_PUBLIC_API_BASE_URL` | Backend base URL including `/api/v1` prefix (no trailing slash) | `http://localhost:8000/api/v1` |
+| `NUXT_PUBLIC_API_TIMEOUT` | Request timeout in milliseconds | `15000` |
+| `NUXT_PUBLIC_API_WITH_CREDENTIALS` | `true` for HttpOnly cookie auth, `false` for Bearer token auth | `false` |
+
+## Making Requests
+
+```ts
+import { apiClient, useApi } from '~/services/api'
+import type { ApiResponse } from '~/types/api'
+
+// Option 1: Thin wrapper (returns response.data directly)
+const bookings = await apiClient.get<ApiResponse<Booking[]>>('/bookings')
+
+// Public request (skips Authorization header)
+const rooms = await apiClient.get<ApiResponse<Room[]>>('/rooms', {
+  isPublic: true,
+})
+
+// Skip global 401 unauthorized handler (e.g., login screen)
+const loginResult = await apiClient.post('/auth/login', payload, {
+  isPublic: true,
+  skipAuthHandling: true,
+})
+
+// Option 2: Direct Axios instance (when you need full AxiosResponse headers/status)
+const api = useApi()
+const response = await api.get('/bookings')
+>>>>>>> Stashed changes

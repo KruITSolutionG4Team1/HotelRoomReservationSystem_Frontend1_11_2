@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { ApiErrorResponse } from "#imports";
+import type { ApiErrorResponse } from "~/types/api";
 import type {
     AxiosError,
     InternalAxiosRequestConfig
@@ -22,7 +22,7 @@ export default defineNuxtPlugin(()=>{
         }
     )
     const api = axios.create({
-        baseURL:config.public.apiBase,
+        baseURL:String(config.public.apiBase || ''),
         timeout:15000,
         headers:{
             'Content-Type' :'application/json',

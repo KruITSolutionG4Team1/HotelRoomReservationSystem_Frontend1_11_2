@@ -7,8 +7,10 @@ export default defineNuxtConfig({
   css: ['~/assets/styles/main.css'],
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000/api/v1',
-      apiWithCredentials: process.env.NUXT_PUBLIC_API_WITH_CREDENTIALS === 'true',    },
+     apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1',
+      apiTimeout: Number(process.env.NUXT_PUBLIC_API_TIMEOUT || 15000),
+      apiWithCredentials: process.env.NUXT_PUBLIC_API_WITH_CREDENTIALS === 'true',
+    },
   },
   typescript: {
     strict: true,
