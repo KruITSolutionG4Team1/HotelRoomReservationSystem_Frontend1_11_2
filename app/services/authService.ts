@@ -1,72 +1,43 @@
-import { API_ENDPOINT ,TOKEN_KEY} from "~/utils/constants";
-import type {LoginCredentials,RegisterData, AuthResponse,User}from '~/types/auth'
-import { useApi } from "./api";
+import { apiClient } from '~/services/api'
+import type { ApiResponse } from '~/types/api'
+import type { AuthResponse, LoginCredentials, RegisterData, User } from '~/types/auth'
 
-export const authService ={
-    async login(credentials:LoginCredentials
-    ):Promise<AuthResponse>{
-        const api = useApi()
-        const authToken = useCookie<string | null>(TOKEN_KEY, {
-        default: () => null,
-        sameSite: 'lax',
-        secure: import.meta.env.PROD,
-        path: '/'
-        })
-        const resopnse = await api.post<AuthResponse>(
-            API_ENDPOINT.LOGIN,
-            credentials,{skipAuthHandling:true}
-        )
-        const data = resopnse.data
-        const token = data.access_token || data.accessToken || data.token
-        if(!token){
-            throw new Error('Authentication token was not returned by the server.')
-        }
-        authToken.value = token
-        return data
-    },
+const AUTH_ENDPOINTS = {
+  login: '/auth/login',
+  register: '/auth/register',
+  logout: '/auth/logout',
+  me: '/auth/me',
+  refresh: '/auth/refresh',
+} as const
 
-    async register (
-        userData: RegisterData
-    ): Promise<AuthResponse>{
-        const api = useApi()
+export const authService = {
+  login(credentials: LoginCredentials) {
+    return apiClient.post<ApiResponse<AuthResponse>>(AUTH_ENDPOINTS.login, credentials, {
+      isPublic: true,
+      skipAuthHandling: true,
+    })
+  },
 
-        const response = await api.post<AuthResponse>(
-            API_ENDPOINT.REGISTER,
-            userData
-        )
-        return response.data
-    },
-    async getprofile():Promise<User>{
-        const api = useApi()
+  register(payload: RegisterData) {
+    return apiClient.post<ApiResponse<AuthResponse>>(AUTH_ENDPOINTS.register, payload, {
+      isPublic: true,
+      skipAuthHandling: true,
+    })
+  },
 
-        const resopnse = await api.get<User>(
-            API_ENDPOINT.PROFILE
-        )
-        return resopnse.data
-    },
-    async logout():Promise<void>{
-        const api = useApi()
+  logout() {
+    return apiClient.post<ApiResponse<null>>(AUTH_ENDPOINTS.logout, undefined, {
+      skipAuthHandling: true,
+    })
+  },
 
-        const authToken = useCookie<string|null>(
-            'hotel_access_token',
-            {
-                default:() => null,
-                sameSite : 'lax',
-                secure: import.meta.env.PROD,
-                path:'/'            
-            }
-        )
-        try {
-            await api.post(API_ENDPOINT.LOGIN)
-        } finally{
-            authToken.value = null
-        }
-    },
-    isauthenticated():boolean{
-        const authToken = useCookie<string|null>(
-            'hotel_access_token',{default:()=> null}
+  getCurrentUser() {
+    return apiClient.get<ApiResponse<User>>(AUTH_ENDPOINTS.me)
+  },
 
-        )
-        return !!authToken.value
-    }
+  refreshToken() {
+    return apiClient.post<ApiResponse<AuthResponse>>(AUTH_ENDPOINTS.refresh, undefined, {
+      skipAuthHandling: true,
+    })
+  },
 }
