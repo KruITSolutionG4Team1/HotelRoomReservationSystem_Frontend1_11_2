@@ -1,3 +1,18 @@
 @import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap");
+/* app/assets/styles/main.css */
 @import "tailwindcss";
 @import "./variables.css";
+
+@theme {
+  --color-primary: var(--sz-primary);
+  --color-primary-hover: var(--sz-primary-hover);
+  --color-secondary: var(--sz-secondary);
+  --color-secondary-hover: var(--sz-secondary-hover);
+  --color-surface: var(--sz-bg-surface);
+  --color-page: var(--sz-bg-page);
+  --color-border: var(--sz-border);
+  --color-success: var(--sz-success);
+  --color-warning: var(--sz-warning);
+  --color-danger: var(--sz-danger);
+  --color-info: var(--sz-info);
+}

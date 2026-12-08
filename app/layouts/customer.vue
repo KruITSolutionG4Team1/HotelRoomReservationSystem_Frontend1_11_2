@@ -1,37 +1,4 @@
 <template>
-  <CommonBaseButton
-  variant="primary",
-  
-  >
-<div>
-  Submit
-</div>
-  </CommonBaseButton>
-  <CommonBaseButton
-  variant="secondary",
-  
-  >
-<div>
-  Submit
-</div>
-  </CommonBaseButton>
-  <CommonBaseButton
-  variant="outline",
-  
-  >
-<div>
-  Submit
-
-</div>
-  </CommonBaseButton>
-  <CommonBaseButton
-  variant="danger",
-  
-  >
-<div>
-  Submit
-</div>
-  </CommonBaseButton>
 <div class="min-h-screen bg-[#f7f6f1] text-[#19362f]">
     <header class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 sm:px-10 ">
       <NuxtLink class="flex items-center gap-3 text-lg font-semibold tracking-tight" to="/">
