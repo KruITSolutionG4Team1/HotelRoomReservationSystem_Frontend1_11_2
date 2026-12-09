@@ -1,7 +1,8 @@
 import { useAuthStore } from '../stores/authStore'
 
 export const useAuth = () => {
-  const user = useAuthStore()
-  const isAuthenticated = computed(() => Boolean(user.value))
+  const store = useAuthStore()
+  const user = computed(() => store.user)
+  const isAuthenticated = computed(() => store.isAuthenticated)
   return { user, isAuthenticated }
 }
