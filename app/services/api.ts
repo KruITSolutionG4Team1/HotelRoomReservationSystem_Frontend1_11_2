@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance } from 'axios'
+import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'
 import type { AuthSessionContract } from '~/types/api'
 import { normalizeApiError } from '~/utils/normalizeApiError'
 
@@ -21,7 +21,7 @@ export const useApi = (): AxiosInstance => {
   }
 
   const config = useRuntimeConfig()
-  const baseURL = resolveBaseUrl(String(config.public.apiBase || ''))
+  const baseURL = resolveBaseUrl(String(config.public.apiBaseUrl || ''))
   const withCredentials = Boolean(config.public.apiWithCredentials)
 
   apiInstance = axios.create({
@@ -35,7 +35,7 @@ export const useApi = (): AxiosInstance => {
   })
 
   apiInstance.interceptors.request.use((req) => {
-    if (req.skipAuth) {
+    if (req.skipAuth || req.isPublic) {
       delete req.headers.Authorization
       return req
     }
@@ -69,4 +69,17 @@ export const useApi = (): AxiosInstance => {
   )
 
   return apiInstance
+}
+
+export const apiClient = {
+  get: <T = unknown>(url: string, config?: AxiosRequestConfig) =>
+    useApi().get<T>(url, config).then((res) => res.data),
+  post: <T = unknown>(url: string, body?: unknown, config?: AxiosRequestConfig) =>
+    useApi().post<T>(url, body, config).then((res) => res.data),
+  put: <T = unknown>(url: string, body?: unknown, config?: AxiosRequestConfig) =>
+    useApi().put<T>(url, body, config).then((res) => res.data),
+  patch: <T = unknown>(url: string, body?: unknown, config?: AxiosRequestConfig) =>
+    useApi().patch<T>(url, body, config).then((res) => res.data),
+  delete: <T = unknown>(url: string, config?: AxiosRequestConfig) =>
+    useApi().delete<T>(url, config).then((res) => res.data),
 }
