@@ -45,7 +45,7 @@ export default defineNuxtConfig({
   // Route Rules
   routeRules: {
     "/": {
-      redirect: "/auth/login",
+      redirect: "/403",
     },
   },
 
