@@ -42,13 +42,6 @@ export default defineNuxtConfig({
   // CSS
   css: ["~/assets/styles/main.css"],
 
-  // Route Rules
-  routeRules: {
-    "/": {
-      redirect: "/403",
-    },
-  },
-
   // Tailwind CSS
   vite: {
     plugins: [tailwindcss()],
