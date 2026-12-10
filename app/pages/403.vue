@@ -39,7 +39,7 @@ definePageMeta({
           403 Access Denied
         </span>
         <NuxtLink
-          to="#"
+          to="/404"
           class="rounded-full border border-[#e7e5df] px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
         >
           404 Not Found

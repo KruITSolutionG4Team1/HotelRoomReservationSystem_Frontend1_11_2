@@ -1,49 +1,26 @@
-
-import tailwindcss from "@tailwindcss/vite";
+import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   modules: ['@pinia/nuxt', '@nuxt/icon/module'],
-  compatibilityDate: "2025-07-15",
-
-  devtools: {
-    enabled: true,
-  },
-
-  modules: ["@nuxt/icon"],
-
-  // API Configuration
+  compatibilityDate: '2025-07-15',
+  devtools: { enabled: true },
+  css: ['~/assets/styles/main.css'],
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || "",
+     apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1',
+      apiTimeout: Number(process.env.NUXT_PUBLIC_API_TIMEOUT || 15000),
+      apiWithCredentials: process.env.NUXT_PUBLIC_API_WITH_CREDENTIALS === 'true',
     },
   },
-
-  // Google Fonts
-  app: {
-    head: {
-      link: [
-        {
-          rel: "preconnect",
-          href: "https://fonts.googleapis.com",
-        },
-        {
-          rel: "preconnect",
-          href: "https://fonts.gstatic.com",
-          crossorigin: "",
-        },
-        {
-          rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap",
-        },
-      ],
-    },
+  typescript: {
+    strict: true,
   },
-
-  // CSS
-  css: ["~/assets/styles/main.css"],
-
-  // Tailwind CSS
+  routeRules: {
+    '/': { redirect: '/customer/home' },
+  },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+    ],
   },
-});
+})

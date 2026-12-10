@@ -136,6 +136,7 @@
         flex-col
         lg:justify-center
         items-center
+
         px-4
         py-8
         sm:px-6
