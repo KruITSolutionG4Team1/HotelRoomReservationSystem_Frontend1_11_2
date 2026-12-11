@@ -7,5 +7,4 @@ definePageMeta(
 
 <template>
 
-
 </template>
