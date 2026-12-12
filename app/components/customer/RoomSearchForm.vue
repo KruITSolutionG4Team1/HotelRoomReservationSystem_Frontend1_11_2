@@ -1,15 +1,15 @@
 
 <template>
-  <section class="min-h-screen bg-[#F7F5F0] px-4 py-10 sm:px-6 lg:px-10">
+  <section class="bg-page px-4 py-10 sm:px-6 lg:px-10">
     <div class="mx-auto max-w-5xl">
 
       <!-- Page Heading -->
       <div class="mb-8">
-        <p class="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-[#A58D68]">
+        <p class="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-accent">
           Modern Luxury Hotel
         </p>
 
-        <h1 class="text-3xl font-bold tracking-tight text-[#26364A] sm:text-4xl">
+        <h1 class="text-3xl font-bold tracking-tight text-primary sm:text-4xl">
           Find Your Perfect Stay
         </h1>
 
@@ -20,12 +20,12 @@
       </div>
 
       <!-- Search Card -->
-      <div class="overflow-hidden rounded-2xl border border-[#E8E3D9] bg-white shadow-sm">
+      <div class="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
 
         <!-- Card Header -->
-        <div class="border-b border-[#EAE7E0] bg-[#26364A] px-6 py-5 sm:px-8">
+        <div class="border-b border-border bg-primary px-6 py-5 sm:px-8">
           <div class="flex items-center gap-3">
-            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-[#D6C2A3]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-accent-soft">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 class="h-6 w-6"
@@ -61,7 +61,7 @@
 
           <!-- Date Selection -->
           <div>
-            <h3 class="mb-4 text-sm font-bold uppercase tracking-wider text-[#26364A]">
+            <h3 class="mb-4 text-sm font-bold uppercase tracking-wider text-primary">
               Stay Information
             </h3>
 
@@ -71,7 +71,7 @@
               <div>
                 <label
                   for="checkIn"
-                  class="mb-2 block text-sm font-semibold text-[#34495E]"
+                  class="mb-2 block text-sm font-semibold text-primary"
                 >
                   Check-in Date
                 </label>
@@ -82,7 +82,7 @@
                   type="date"
                   :min="today"
                   required
-                  class="w-full rounded-xl border border-[#DDD8CF] bg-[#F7F5F0] px-4 py-3 text-sm text-[#26364A] outline-none transition focus:border-[#26364A] focus:ring-2 focus:ring-[#26364A]/10"
+                  class="w-full rounded-xl border border-border bg-page px-4 py-3 text-sm text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                 />
 
                 <p
@@ -97,7 +97,7 @@
               <div>
                 <label
                   for="checkOut"
-                  class="mb-2 block text-sm font-semibold text-[#34495E]"
+                  class="mb-2 block text-sm font-semibold text-primary"
                 >
                   Check-out Date
                 </label>
@@ -108,7 +108,7 @@
                   type="date"
                   :min="minimumCheckout"
                   required
-                  class="w-full rounded-xl border border-[#DDD8CF] bg-[#F7F5F0] px-4 py-3 text-sm text-[#26364A] outline-none transition focus:border-[#26364A] focus:ring-2 focus:ring-[#26364A]/10"
+                  class="w-full rounded-xl border border-border bg-page px-4 py-3 text-sm text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                 />
 
                 <p
@@ -122,11 +122,11 @@
           </div>
 
           <!-- Divider -->
-          <div class="border-t border-[#EAE7E0]"></div>
+          <div class="border-t border-border"></div>
 
           <!-- Guest Information -->
           <div>
-            <h3 class="mb-4 text-sm font-bold uppercase tracking-wider text-[#26364A]">
+            <h3 class="mb-4 text-sm font-bold uppercase tracking-wider text-primary">
               Guests & Rooms
             </h3>
 
@@ -136,7 +136,7 @@
               <div>
                 <label
                   for="adults"
-                  class="mb-2 block text-sm font-semibold text-[#34495E]"
+                  class="mb-2 block text-sm font-semibold text-primary"
                 >
                   Adults
                 </label>
@@ -148,7 +148,7 @@
                   min="1"
                   max="20"
                   required
-                  class="w-full rounded-xl border border-[#DDD8CF] bg-[#F7F5F0] px-4 py-3 text-sm text-[#26364A] outline-none transition focus:border-[#26364A] focus:ring-2 focus:ring-[#26364A]/10"
+                  class="w-full rounded-xl border border-border bg-page px-4 py-3 text-sm text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                 />
 
                 <p
@@ -163,7 +163,7 @@
               <div>
                 <label
                   for="children"
-                  class="mb-2 block text-sm font-semibold text-[#34495E]"
+                  class="mb-2 block text-sm font-semibold text-primary"
                 >
                   Children
                 </label>
@@ -175,7 +175,7 @@
                   min="0"
                   max="20"
                   required
-                  class="w-full rounded-xl border border-[#DDD8CF] bg-[#F7F5F0] px-4 py-3 text-sm text-[#26364A] outline-none transition focus:border-[#26364A] focus:ring-2 focus:ring-[#26364A]/10"
+                  class="w-full rounded-xl border border-border bg-page px-4 py-3 text-sm text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                 />
 
                 <p
@@ -190,7 +190,7 @@
               <div>
                 <label
                   for="rooms"
-                  class="mb-2 block text-sm font-semibold text-[#34495E]"
+                  class="mb-2 block text-sm font-semibold text-primary"
                 >
                   Rooms
                 </label>
@@ -202,7 +202,7 @@
                   min="1"
                   max="10"
                   required
-                  class="w-full rounded-xl border border-[#DDD8CF] bg-[#F7F5F0] px-4 py-3 text-sm text-[#26364A] outline-none transition focus:border-[#26364A] focus:ring-2 focus:ring-[#26364A]/10"
+                  class="w-full rounded-xl border border-border bg-page px-4 py-3 text-sm text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                 />
 
                 <p
@@ -226,16 +226,16 @@
           </div>
 
           <!-- Search Button -->
-          <div class="border-t border-[#EAE7E0] pt-6">
+          <div class="border-t border-border pt-6">
             <button
               type="submit"
               :disabled="loading"
-              class="flex w-full items-center justify-center gap-3 rounded-xl bg-[#26364A] px-6 py-4 text-sm font-semibold tracking-wide text-white shadow-md transition duration-200 hover:bg-[#34495E] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#D6C2A3] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-gray-400 sm:w-auto sm:min-w-[220px]"
+              class="flex w-full items-center justify-center gap-3 rounded-xl bg-primary px-6 py-4 text-sm font-semibold tracking-wide text-white shadow-md transition duration-200 hover:bg-primary-hover hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-accent-soft focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-gray-400 sm:w-auto sm:min-w-[220px]"
             >
               <svg
                 v-if="!loading"
                 xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 text-[#D6C2A3]"
+                class="h-5 w-5 text-accent-soft"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -284,17 +284,17 @@
       <!-- Bottom Information -->
       <div class="mt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-gray-500">
         <span class="flex items-center gap-2">
-          <span class="h-2 w-2 rounded-full bg-[#2F7D5B]"></span>
+          <span class="h-2 w-2 rounded-full bg-success"></span>
           Secure Search
         </span>
 
         <span class="flex items-center gap-2">
-          <span class="h-2 w-2 rounded-full bg-[#D6C2A3]"></span>
+          <span class="h-2 w-2 rounded-full bg-accent-soft"></span>
           Luxury Experience
         </span>
 
         <span class="flex items-center gap-2">
-          <span class="h-2 w-2 rounded-full bg-[#26364A]"></span>
+          <span class="h-2 w-2 rounded-full bg-primary"></span>
           Easy Reservation
         </span>
       </div>
@@ -304,60 +304,60 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref } from 'vue'
 
-import { useRoomSearch } from '~/composables/useRoomSearch';
-import { validateRoomSearch } from '~/utils/searchValidation';
-import type { searchErrors } from '~/utils/searchValidation';
+import { useRoomSearch } from '~/composables/useRoomSearch'
+import { validateRoomSearch } from '~/utils/searchValidation'
+import type { SearchErrors } from '~/utils/searchValidation'
 
 const {
   criteria,
   loading,
   error,
   searchRooms,
-} = useRoomSearch();
+} = useRoomSearch()
 
-const fieldErrors = ref<searchErrors>({});
+const fieldErrors = ref<SearchErrors>({})
 
 // Get today's local date in YYYY-MM-DD format.
 const today = computed(() => {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const date = new Date()
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
 
-  return `${year}-${month}-${day}`;
-});
+  return `${year}-${month}-${day}`
+})
 
 // Checkout must be at least one day after check-in.
 const minimumCheckout = computed(() => {
   if (!criteria.value.checkIn) {
-    return today.value;
+    return today.value
   }
 
   const date = new Date(
     `${criteria.value.checkIn}T00:00:00`
-  );
+  )
 
-  date.setDate(date.getDate() + 1);
+  date.setDate(date.getDate() + 1)
 
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
 
-  return `${year}-${month}-${day}`;
-});
+  return `${year}-${month}-${day}`
+})
 
 async function handleSearch() {
-  fieldErrors.value = {};
+  fieldErrors.value = {}
 
-  const validationErrors = validateRoomSearch(criteria.value);
+  const validationErrors = validateRoomSearch(criteria.value)
 
   if (Object.keys(validationErrors).length > 0) {
-    fieldErrors.value = validationErrors;
-    return;
+    fieldErrors.value = validationErrors
+    return
   }
 
-  await searchRooms();
+  await searchRooms()
 }
 </script>

@@ -8,6 +8,7 @@ import type {
 } from '~/types/availability';
 
 import { getRoomAvailability } from '~/services/availabilityService';
+import { isNormalizedApiError } from '~/utils/normalizeApiError';
 import { validateRoomSearch } from '~/utils/searchValidation';
 
 const STORAGE_KEY = 'hotel_room_search_criteria';
@@ -77,7 +78,7 @@ export function useRoomSearch() {
 
       // Issue #7 will consume the shared availability data.
       await router.push({
-        path: '/customer/rooms',
+        path: '/customer/room-list',
         query: {
           checkIn: criteria.value.checkIn,
           checkOut: criteria.value.checkOut,
@@ -88,11 +89,12 @@ export function useRoomSearch() {
       });
 
       return null;
-    } catch (err: any) {
-      error.value =
-        err?.response?.data?.message ||
-        err?.message ||
-        'Unable to retrieve room availability. Please try again.';
+    } catch (err: unknown) {
+      error.value = isNormalizedApiError(err)
+        ? err.message
+        : err instanceof Error
+          ? err.message
+          : 'Unable to retrieve room availability. Please try again.';
 
       return null;
     } finally {
