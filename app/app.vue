@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ToastContainer from '~/components/common/ToastContainer.vue'
+import RoomSearchForm from './components/customer/RoomSearchForm.vue';
 </script>
 
 <template>
@@ -7,4 +8,5 @@ import ToastContainer from '~/components/common/ToastContainer.vue'
     <NuxtPage />
   </NuxtLayout>
   <ToastContainer />
+  <RoomSearchForm/>
 </template>
