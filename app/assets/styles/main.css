@@ -4,10 +4,13 @@
 @import "./variables.css";
 
 @theme {
+  --font-display: "Playfair Display", serif;
   --color-primary: var(--sz-primary);
   --color-primary-hover: var(--sz-primary-hover);
   --color-secondary: var(--sz-secondary);
   --color-secondary-hover: var(--sz-secondary-hover);
+  --color-accent: var(--sz-accent);
+  --color-accent-soft: var(--sz-accent-soft);
   --color-surface: var(--sz-bg-surface);
   --color-page: var(--sz-bg-page);
   --color-border: var(--sz-border);
