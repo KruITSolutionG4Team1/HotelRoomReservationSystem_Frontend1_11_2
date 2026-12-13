@@ -1,5 +1,5 @@
-<<script setup lang="ts">
-import { type ToastPosition } from '~/components/common/ BaseToast.vue'
+<script setup lang="ts">
+import type { ToastPosition } from '~/components/common/BaseToast.vue'
 
 definePageMeta({
   layout: false,

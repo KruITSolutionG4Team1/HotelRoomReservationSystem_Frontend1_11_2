@@ -15,6 +15,11 @@ export default defineNuxtConfig({
   },
   typescript: {
     strict: true,
+    tsConfig: {
+      compilerOptions: {
+        skipLibCheck: true,
+      },
+    },
   },
   routeRules: {
     '/': { redirect: '/customer/home' },
