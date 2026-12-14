@@ -1,4 +1,16 @@
 <script setup lang="ts">
-defineProps<{ title?: string }>()
+withDefaults(
+  defineProps<{
+    loading?: boolean
+    disabled?: boolean
+  }>(),
+  {
+    loading: false,
+    disabled: false,
+  },
+)
 </script>
-<template><section class="feature-panel"><h2 v-if="title">{{ title }}</h2><slot /></section></template>
+
+<template>
+  <NavigationAppFooter :loading="loading" :disabled="disabled" />
+</template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-interface ErrorAction {
+export interface ErrorAction {
   label: string
   to?: string
   onClick?: () => void | Promise<void>
