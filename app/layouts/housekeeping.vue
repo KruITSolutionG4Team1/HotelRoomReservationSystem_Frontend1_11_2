@@ -1,13 +1,26 @@
+<script setup lang="ts">
+import type { UserNavProfile } from '~/types/navigation'
+
+const housekeepingUser = useState<UserNavProfile>('housekeeping-user', () => ({
+  name: 'Housekeeping Staff',
+  roleLabel: 'Housekeeping',
+}))
+
+const dueBadge = useState<string>('housekeeping-due-badge', () => '5 Due')
+</script>
+
 <template>
-  <div class="workspace-layout">
-    <header class="workspace-header">
-      <NuxtLink class="brand" to="/">
-        <span class="brand-mark">H</span><span>Harbor<span class="brand-light"> &amp; House</span></span>
-      </NuxtLink>
-      <span class="workspace-label">Housekeeping workspace</span>
-      <NuxtLink class="header-link" to="/">Back to home</NuxtLink>
-    </header>
+  <NavigationDashboardShell
+    role="housekeeping"
+    :user="housekeepingUser"
+    default-title="Housekeeping Dashboard"
+    default-subtitle="Morning Shift · Room Readiness & Tasks"
+    mobile-header-theme="dark"
+    mobile-title="Housekeeping"
+    :mobile-subtitle="`${housekeepingUser.name} · Morning Shift`"
+    :top-badge="dueBadge"
+    top-badge-variant="gold"
+  >
     <slot />
-    <footer class="workspace-footer">Harbor &amp; House <span>·</span> Made for a more comfortable stay</footer>
-  </div>
+  </NavigationDashboardShell>
 </template>

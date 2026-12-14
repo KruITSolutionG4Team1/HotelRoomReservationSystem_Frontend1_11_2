@@ -1,13 +1,28 @@
+<script setup lang="ts">
+import type { UserNavProfile } from '~/types/navigation'
+
+const adminUser = useState<UserNavProfile>('hotel-admin-user', () => ({
+  name: 'Hotel Administrator',
+  roleLabel: 'Hotel Admin',
+}))
+
+const adminBadges = useState<Record<string, number>>('hotel-admin-badges', () => ({
+  'refund-requests': 2,
+}))
+</script>
+
 <template>
-  <div class="workspace-layout">
-    <header class="workspace-header">
-      <NuxtLink class="brand" to="/">
-        <span class="brand-mark">H</span><span>Harbor<span class="brand-light"> &amp; House</span></span>
-      </NuxtLink>
-      <span class="workspace-label">Administration workspace</span>
-      <NuxtLink class="header-link" to="/">Back to home</NuxtLink>
-    </header>
+  <NavigationDashboardShell
+    role="hotel-admin"
+    :user="adminUser"
+    default-title="Admin Dashboard"
+    default-subtitle="Admin / Overview"
+    :show-search="true"
+    search-placeholder="Search bookings, rooms, staff..."
+    :show-notifications="true"
+    :has-unread-notifications="true"
+    :badges="adminBadges"
+  >
     <slot />
-    <footer class="workspace-footer">Harbor &amp; House <span>·</span> Made for a more comfortable stay</footer>
-  </div>
+  </NavigationDashboardShell>
 </template>
