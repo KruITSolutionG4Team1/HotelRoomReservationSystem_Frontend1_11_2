@@ -1,13 +1,23 @@
+<script setup lang="ts">
+import type { UserNavProfile } from '~/types/navigation'
+
+const superAdminUser = useState<UserNavProfile>('super-admin-user', () => ({
+  name: 'System Owner',
+  roleLabel: 'Super Admin',
+}))
+</script>
+
 <template>
-  <div class="workspace-layout">
-    <header class="workspace-header">
-      <NuxtLink class="brand" to="/">
-        <span class="brand-mark">H</span><span>Harbor<span class="brand-light"> &amp; House</span></span>
-      </NuxtLink>
-      <span class="workspace-label">System administration workspace</span>
-      <NuxtLink class="header-link" to="/">Back to home</NuxtLink>
-    </header>
+  <NavigationDashboardShell
+    role="super-admin"
+    :user="superAdminUser"
+    default-title="System Administration"
+    default-subtitle="Super Admin / Platform Governance"
+    :show-search="false"
+    :show-notifications="false"
+    top-badge="System Level"
+    top-badge-variant="gold"
+  >
     <slot />
-    <footer class="workspace-footer">Harbor &amp; House <span>·</span> Made for a more comfortable stay</footer>
-  </div>
+  </NavigationDashboardShell>
 </template>
