@@ -16,7 +16,7 @@ export default defineNuxtConfig({
     strict: true,
   },
   routeRules: {
-    '/': { redirect: '/customer/home' },
+    '/': { redirect: '/customer/room-details' },
   },
   vite: {
     plugins: [
