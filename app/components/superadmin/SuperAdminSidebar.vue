@@ -1,4 +1,13 @@
 <script setup lang="ts">
-defineProps<{ title?: string }>()
+const collapsed = defineModel<boolean>('collapsed', { default: false })
+defineProps<{ loading?: boolean; disabled?: boolean }>()
 </script>
-<template><section class="feature-panel"><h2 v-if="title">{{ title }}</h2><slot /></section></template>
+
+<template>
+  <NavigationAppSidebar
+    v-model:collapsed="collapsed"
+    role="super-admin"
+    :loading="loading"
+    :disabled="disabled"
+  />
+</template>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import RoomGallery from '~/components/customer/room-details/RoomGallery.vue'
 definePageMeta({ layout: 'customer' })
+
 
 const title = 'Room Details'
 </script>
@@ -13,6 +15,8 @@ const title = 'Room Details'
     </header>
     <div class="content-panel">
       <CommonEmptyState title="Nothing to show yet" description="Connect this page to hotel data and actions to get started." />
+      <RoomGallery />
     </div>
+      
   </section>
 </template>

@@ -34,6 +34,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // Never guard the error/fallback routes: prevents redirect loops.
   if (to.path === '/403' || to.path === '/404') return
 
+  // Room details use local preview data and are available before login.
+  if (to.meta.public === true) return
+
   const guestOnly = to.meta.guestOnly === true || to.path.startsWith('/auth')
   const metaRoles = to.meta.roles?.map(normalizeRole)
   const roles = metaRoles?.length ? metaRoles : rolesForPath(to.path)

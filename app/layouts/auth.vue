@@ -1,3 +1,16 @@
+<script setup lang="ts">
+const route = useRoute()
+
+const headline = computed(
+  () => (route.meta.authHeadline as string) || 'Hospitality crafted with quiet precision.',
+)
+const description = computed(
+  () =>
+    (route.meta.authDescription as string) ||
+    'Sign in to manage your reservations, complete pre-check-in, or access your authorized hotel operations workspace.',
+)
+const maxWidthClass = computed(() => (route.meta.maxWidthClass as string) || 'max-w-[500px]')
+</script>
 
 <template>
   <main
@@ -90,9 +103,12 @@
             leading-tight
           "
         >
-          Hospitality crafted
-          <br />
-          with quiet precision.
+          <template v-if="route.meta.authHeadline">{{ headline }}</template>
+          <template v-else>
+            Hospitality crafted
+            <br />
+            with quiet precision.
+          </template>
         </h1>
 
         <p
@@ -107,9 +123,7 @@
             leading-relaxed
           "
         >
-          Sign in to manage your reservations,
-          complete pre-check-in or access your
-          authorized hotel operations workspace.
+          {{ description }}
         </p>
 
         <p
@@ -145,7 +159,7 @@
         bg-[#dbdbe9]
       "
     >
-      <div class="w-full max-w-[500px]">
+      <div :class="['w-full', maxWidthClass]">
         <slot />
       </div>
     </section>
