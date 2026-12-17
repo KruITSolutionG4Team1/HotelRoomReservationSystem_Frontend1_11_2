@@ -2,7 +2,7 @@
 <script setup lang="ts">
 interface Facility {
   name: string
-  icon: string
+  icon?: string
 }
 
 withDefaults(
@@ -40,9 +40,16 @@ withDefaults(
         Everything you need for a comfortable and relaxing stay.
       </p>
     </div>
-
+      <p
+          v-if="facilities.length === 0"
+          class="text-sm text-gray-500"
+        >
+          No facilities information available for this room.
+      </p>
     <!-- Facilities Grid -->
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+    <div  
+    v-else
+    class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
       <div
         v-for="facility in facilities"
         :key="facility.name"
@@ -57,8 +64,17 @@ withDefaults(
                  transition group-hover:bg-[#172b43]
                  group-hover:text-white"
         >
-          <Icon :name="facility.icon" class="h-5 w-5" />
-        </div>
+          <Icon
+              v-if="facility.icon"
+              :name="facility.icon"
+              class="h-5 w-5"
+            />
+            <Icon
+              v-else
+              name="lucide:check"
+              class="h-5 w-5"
+            />
+        </div>  
 
         <span class="text-xs font-medium leading-5 text-[#172b43] sm:text-sm">
           {{ facility.name }}

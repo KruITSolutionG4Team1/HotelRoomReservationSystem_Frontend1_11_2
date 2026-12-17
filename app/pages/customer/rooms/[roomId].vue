@@ -22,7 +22,7 @@ const router = useRouter()
 
 interface Facility {
   name: string
-  icon: string
+  icon?: string
 }
 
 interface Room {
@@ -61,9 +61,6 @@ const roomId = computed(() => {
   return Array.isArray(id) ? String(id[0] || '') : String(id || '')
 })
 
-console.log('Current URL:', route.fullPath)
-console.log('Route params:', route.params)
-console.log('Room ID:', roomId.value)
 
 // -------------------------------------
 // Convert API response to page format
@@ -95,7 +92,8 @@ const mapRoomResponse = (data: RoomDetails): Room => {
 
 const fetchRoomDetails = async () => {
   if (!roomId.value) {
-    console.log('Room ID is empty:', roomId.value)
+    room.value = null
+    errorMessage.value = ''
     roomNotFound.value = true
     loading.value = false
     return
@@ -107,18 +105,10 @@ const fetchRoomDetails = async () => {
   room.value = null
 
   try {
-    console.log('Fetching Room ID:', roomId.value)
-
     const response = await getRoomById(roomId.value)
-
-    console.log('Room Service Response:', response)
-
     room.value = mapRoomResponse(response)
-
-    console.log('Mapped Room:', room.value)
   } catch (error: any) {
     console.error('Failed to load room:', error)
-    console.log('Error status:', error?.response?.status)
 
     if (error?.response?.status === 404) {
       roomNotFound.value = true
@@ -136,8 +126,10 @@ const fetchRoomDetails = async () => {
 // -------------------------------------
 
 const goBack = () => {
-  if (route.query.returnUrl) {
-    router.push(String(route.query.returnUrl))
+  const returnUrl = String(route.query.returnUrl || '')
+
+  if (returnUrl.startsWith('/customer/rooms')) {
+    router.push(returnUrl)
   } else {
     router.push('/customer/rooms')
   }

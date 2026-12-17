@@ -3,26 +3,18 @@
 interface Policy {
   title: string
   description: string
-  icon: string
+  icon?: string
 }
 
 withDefaults(
   defineProps<{
     checkIn?: string
     checkOut?: string
-    cancellation?: string
-    smoking?: string
-    pets?: string
-    children?: string
     policies?: Policy[]
   }>(),
   {
     checkIn: 'From 2:00 PM',
     checkOut: 'Before 12:00 PM',
-    cancellation: 'Free cancellation up to 24 hours before check-in.',
-    smoking: 'Smoking is not permitted inside the room.',
-    pets: 'Pets are not allowed.',
-    children: 'Children are welcome. Extra beds are subject to availability.',
     policies: () => [
       {
         title: 'Cancellation Policy',
@@ -48,6 +40,7 @@ withDefaults(
   },
 )
 </script>
+
 
 <template>
   <section class="rounded-2xl bg-white p-6 shadow-sm">
@@ -97,14 +90,30 @@ withDefaults(
     </div>
 
     <!-- Other Policies -->
-    <div class="mt-6 divide-y divide-[#eeeae1]">
-      <div
-        v-for="policy in policies"
-        :key="policy.title"
-        class="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
+    <div v-if="policies.length === 0" class="mt-6 text-sm text-gray-500">
+  No room policy information available.
+</div>
+
+<div v-else class="mt-6 divide-y divide-[#eeeae1]">
+  <div
+    v-for="policy in policies"
+    :key="policy.title"
+    class="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
       >
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f8f7f2] text-[#b08b52]">
-          <Icon :name="policy.icon" class="h-5 w-5" />
+        <div
+          class="flex h-10 w-10 shrink-0 items-center justify-center
+                rounded-lg bg-[#f8f7f2] text-[#b08b52]"
+        >
+          <Icon
+            v-if="policy.icon"
+            :name="policy.icon"
+            class="h-5 w-5"
+          />
+          <Icon
+            v-else
+            name="lucide:info"
+            class="h-5 w-5"
+          />
         </div>
 
         <div>

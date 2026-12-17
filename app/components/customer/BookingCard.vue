@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 interface BookingSelection {
   checkIn: string
@@ -31,6 +31,10 @@ const checkIn = ref('')
 const checkOut = ref('')
 const guests = ref(1)
 
+watch(checkIn, () => {
+  checkOut.value = ''
+  errorMessage.value = ''
+})
 const today = computed(() => {
   const date = new Date()
   const year = date.getFullYear()

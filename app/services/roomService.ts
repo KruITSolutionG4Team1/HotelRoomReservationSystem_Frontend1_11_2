@@ -102,7 +102,15 @@ export const getRoomById = async (
   )
 
   if (!foundRoom) {
-    throw new Error(`Room ${roomId} not found`)
+    const error = new Error(`Room ${roomId} not found`)
+
+    Object.assign(error, {
+      response: {
+        status: 404,
+      },
+    })
+
+    throw error
   }
 
   return foundRoom
