@@ -8,7 +8,7 @@ export const PUBLIC_NAV_ITEMS: NavItem[] = [
   { key: 'home', label: 'Home', to: '/', exact: true },
   { key: 'rooms', label: 'Rooms', to: '/customer/room-list' },
   { key: 'about', label: 'About Us', to: '/about' },
-  { key: 'contact', label: 'Contact', to: '/contact' },
+ { key: 'contact', label: 'Contact', to: '/customer/home#contact' },
 ]
 
 export const CUSTOMER_NAV_ITEMS: NavItem[] = [

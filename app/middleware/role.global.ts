@@ -16,6 +16,13 @@ const PATH_ROLES: Array<{ prefix: string; roles: string[] }> = [
   { prefix: '/customer', roles: ['CUSTOMER'] },
 ]
 
+// Public hotel pages
+const PUBLIC_ROUTES = new Set([
+  '/customer/home',
+  '/customer/about-us',
+  '/customer/room-list',
+])
+
 function normalizeRole(role?: string | null): string {
   return (role ?? '').toUpperCase().replace(/^ROLE_/, '')
 }
@@ -26,12 +33,14 @@ function homeFor(role?: string | null): string {
 
 function rolesForPath(path: string): string[] | undefined {
   return PATH_ROLES.find(
-    (rule) => path === rule.prefix || path.startsWith(`${rule.prefix}/`),
+    (rule) =>
+      path === rule.prefix ||
+      path.startsWith(`${rule.prefix}/`),
   )?.roles
 }
 
 export default defineNuxtRouteMiddleware(async (to) => {
-  // Never guard the error/fallback routes: prevents redirect loops.
+  // Prevent redirect loops on error pages.
   if (to.path === '/403' || to.path === '/404') return
 
   // Room details use local preview data and are available before login.
@@ -39,15 +48,21 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   const guestOnly = to.meta.guestOnly === true || to.path.startsWith('/auth')
   const metaRoles = to.meta.roles?.map(normalizeRole)
-  const roles = metaRoles?.length ? metaRoles : rolesForPath(to.path)
-  const requiresAuth = to.meta.requiresAuth === true || Boolean(roles?.length)
+
+  const roles = metaRoles?.length
+    ? metaRoles
+    : rolesForPath(to.path)
+
+  const requiresAuth =
+    to.meta.requiresAuth === true ||
+    Boolean(roles?.length)
 
   // Public route without auth metadata.
   if (!guestOnly && !requiresAuth) return
 
   const auth = useAuthStore()
 
-  // Hydrate the user from the token cookie on hard reload / direct URL.
+  // Hydrate user from token cookie.
   if (auth.accessToken && !auth.user) {
     await auth.fetchCurrentUser()
   }
@@ -55,20 +70,30 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const isAuthed = Boolean(auth.accessToken && auth.user)
   const role = normalizeRole(auth.user?.role)
 
-  // Guest-only routes (login/register): send logged-in users to their dashboard.
+  // Guest-only routes.
   if (guestOnly) {
     if (!isAuthed) return
+
     const home = homeFor(role)
-    return to.path === home ? undefined : navigateTo(home)
+
+    return to.path === home
+      ? undefined
+      : navigateTo(home)
   }
 
   // Authenticated-only routes.
   if (!isAuthed) {
     if (to.path === '/auth/login') return
-    return navigateTo({ path: '/auth/login', query: { redirect: to.fullPath } })
+
+    return navigateTo({
+      path: '/auth/login',
+      query: {
+        redirect: to.fullPath,
+      },
+    })
   }
 
-  // Role-specific routes: wrong role -> 403 (which is excluded above, so no loop).
+  // Check role permissions.
   if (roles?.length && !roles.includes(role)) {
     return navigateTo('/403')
   }
