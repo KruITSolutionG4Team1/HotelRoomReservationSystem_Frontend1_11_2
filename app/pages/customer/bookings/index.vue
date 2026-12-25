@@ -2,7 +2,7 @@
 import type { SelectOption } from '~/components/common/BaseSelect.vue'
 import type { TabItem } from '~/components/common/BaseTabs.vue'
 import { useBookingService } from '~/composables/useBookingService'
-import type { BookingStatus, CustomerBookingSummary } from '~/types/booking'
+import type { BookingStatus, BookingTimeFilter, CustomerBookingSummary } from '~/types/booking'
 
 definePageMeta({
   layout: 'customer',
@@ -20,12 +20,10 @@ const pageSize = ref(5)
 const totalItems = ref(0)
 const totalPages = ref(1)
 
-type BookingTimeframe = 'ALL' | 'UPCOMING' | 'PAST'
-
 const filters = reactive<{
   search: string
   status: BookingStatus | 'ALL'
-  timeframe: BookingTimeframe
+  timeframe: BookingTimeFilter
   checkInFrom: string
   checkOutTo: string
 }>({
