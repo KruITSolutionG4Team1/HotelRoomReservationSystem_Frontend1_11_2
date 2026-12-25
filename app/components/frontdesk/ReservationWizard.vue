@@ -9,7 +9,7 @@ import type {
   FrontDeskBookingSource,
   FrontDeskReservationResult,
   FrontDeskReservationStatus,
-} from '~/types/frontdeskReservation' 
+} from '~/types/frontdeskReservation'
 import { getRoomAvailability } from '~/services/availabilityService'
 import { createFrontDeskReservation } from '~/services/frontDeskReservationService'
 import { isNormalizedApiError } from '~/utils/normalizeApiError'
@@ -396,7 +396,6 @@ const startNewReservation = (): void => {
   confirmedReservation.value = null
   idempotencyKey.value = generateRequestKey()
   currentStep.value = 1
-  fetchAvailability()
 }
 </script>
 
@@ -831,6 +830,22 @@ const startNewReservation = (): void => {
       </div>
     </section>
 
+    <!-- STEP 3 fallback: selection lost before review -->
+    <section
+      v-else-if="currentStep === 3"
+      class="rounded-2xl border border-[#EAE6DF] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.03)] sm:p-7"
+    >
+      <CommonEmptyState
+        title="Room selection is no longer valid"
+        description="The selected room is no longer available for these dates. Please choose another available option."
+      />
+      <div class="mt-5 flex justify-end">
+        <CommonBaseButton variant="primary" @click="currentStep = 1">
+          Choose a Room
+        </CommonBaseButton>
+      </div>
+    </section>
+
     <!-- STEP 4: Confirmation -->
     <section
       v-else-if="currentStep === 4 && confirmedReservation"
@@ -946,7 +961,7 @@ const startNewReservation = (): void => {
 
     <!-- Confirm Dialog for Pending Reservation -->
     <CommonConfirmDialog
-      :open="pendingDialogOpen"
+      v-model="pendingDialogOpen"
       title="Save Pending Reservation"
       message="This will recheck room availability and save the booking with PENDING status until finalized."
       @confirm="confirmSavePending"

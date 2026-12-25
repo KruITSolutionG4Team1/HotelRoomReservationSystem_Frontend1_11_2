@@ -23,6 +23,14 @@ const toNumber = (value: unknown, fallback: number): number => {
 const toText = (value: unknown, fallback: string): string =>
   typeof value === 'string' && value.trim() ? value : fallback
 
+const countNights = (checkIn: string, checkOut: string): number => {
+  const start = new Date(`${checkIn}T00:00:00`)
+  const end = new Date(`${checkOut}T00:00:00`)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 1
+  const diff = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+  return diff > 0 ? diff : 1
+}
+
 function adaptReservationResult(
   raw: unknown,
   payload: CreateFrontDeskReservationPayload,
@@ -68,11 +76,13 @@ function buildMockReservation(
   payload: CreateFrontDeskReservationPayload,
 ): FrontDeskReservationResult {
   const randomDigits = Math.floor(1000 + Math.random() * 9000)
+  const nightlyRate = String(payload.roomTypeId) === '102' ? 210 : 120
+  const nights = countNights(payload.checkIn, payload.checkOut)
 
   return {
     bookingId: Date.now(),
     bookingReference: `FD-${new Date().getFullYear()}-${randomDigits}`,
-    status: 'CONFIRMED',
+    status: payload.reservationStatus ?? 'CONFIRMED',
     bookingSource: payload.bookingSource,
     guest: { ...payload.guest },
     roomName: String(payload.roomTypeId) === '102' ? 'Family Suite' : 'Deluxe King',
@@ -82,7 +92,7 @@ function buildMockReservation(
     checkOut: payload.checkOut,
     adults: payload.adults,
     children: payload.children,
-    totalAmount: (String(payload.roomTypeId) === '102' ? 210 : 120) * payload.roomQuantity,
+    totalAmount: nightlyRate * nights * payload.roomQuantity,
     currency: 'USD',
     specialRequests: payload.specialRequests,
     createdAt: new Date().toISOString(),

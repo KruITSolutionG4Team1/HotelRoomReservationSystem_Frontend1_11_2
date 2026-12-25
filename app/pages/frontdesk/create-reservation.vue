@@ -9,6 +9,10 @@ const title = 'Create Walk-In Reservation'
 
 <template>
   <section class="page-shell">
+    <header class="page-heading">
+      <p class="eyebrow">Front desk</p>
+      <h1>{{ title }}</h1>
+    </header>
 
     <FrontdeskReservationWizard />
   </section>
