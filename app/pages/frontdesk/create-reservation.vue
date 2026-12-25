@@ -1,7 +1,10 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'frontdesk' })
+definePageMeta({
+  layout: 'frontdesk',
+  roles: ['FRONT_DESK'],
+})
 
-const title = 'Create Reservation'
+const title = 'Create Walk-In Reservation'
 </script>
 
 <template>
@@ -9,10 +12,8 @@ const title = 'Create Reservation'
     <header class="page-heading">
       <p class="eyebrow">Front desk</p>
       <h1>{{ title }}</h1>
-      <p class="muted">This workspace is ready for the create reservation workflow.</p>
     </header>
-    <div class="content-panel">
-      <CommonEmptyState title="Nothing to show yet" description="Connect this page to hotel data and actions to get started." />
-    </div>
+
+    <FrontdeskReservationWizard />
   </section>
 </template>
