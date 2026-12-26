@@ -7,7 +7,10 @@ import CheckoutRoomSummary from '~/components/booking/checkoutRoomSummary.vue'
 import BookingPriceSummary from '~/components/booking/bookingPriceSummary.vue'
 import GuestInformationForm from '~/components/booking/guestInformationForm.vue'
 import BookingReview from '~/components/booking/bookingReview.vue'
-import BookingResult from '~/components/booking/bookingResult.vue'
+
+// =========================================
+// Type Imports
+// =========================================
 
 import type {
   BookingRoomInfo,
@@ -27,7 +30,17 @@ import type {
 // =========================================
 
 definePageMeta({
-  layout: 'default',
+  layout: 'customer',
+  secureCheckout: true,
+  breadcrumbs: [
+    {
+      label: 'Rooms',
+      to: '/customer/room-list'
+    },
+    {
+      label: 'Checkout'
+    }
+  ]
 })
 
 useHead({
@@ -195,7 +208,7 @@ const selectedRoom = computed<BookingRoomInfo>(() => {
 // Temporary Reservation Mock Data
 // =========================================
 
-const reservation: CheckoutReservationDetails = {
+const reservation = {
   checkInDate: '2027-01-05',
   checkOutDate: '2027-01-08',
   adults: 2,
@@ -271,6 +284,32 @@ const currentStepIndex = computed(() =>
 const isConfirmed = ref(false)
 
 // =========================================
+// Temporary Hotel Policies
+// =========================================
+
+const hotelPolicies: string[] = [
+  'Check-in and check-out times follow hotel policies.',
+  'Special requests are subject to availability and are not guaranteed.',
+  'Applicable cancellation and payment terms must be reviewed before booking.'
+]
+
+// =========================================
+// Checkout State
+// =========================================
+
+type CheckoutStep = 'details' | 'review'
+
+const currentStep = ref<CheckoutStep>('details')
+
+const isReviewStep = computed(
+  () => currentStep.value === 'review'
+)
+
+const isConfirmed = ref(false)
+
+const reviewCompleted = ref(false)
+
+// =========================================
 // Guest Information State
 // =========================================
 
@@ -286,6 +325,7 @@ type GuestErrors = Partial<
 >
 
 const guestErrors = ref<GuestErrors>({})
+
 const hasAttemptedReview = ref(false)
 
 // =========================================
@@ -383,7 +423,7 @@ const validateGuestInformation = (): boolean => {
     }
   }
 
-  // Optional Special Requests
+  // Validate Special Requests
   if ((guest.value.specialRequests?.length ?? 0) > 500) {
     errors.specialRequests =
       'Special requests cannot exceed 500 characters.'
@@ -399,7 +439,6 @@ const validateGuestInformation = (): boolean => {
 // =========================================
 
 const pageHeading = ref<HTMLElement | null>(null)
-const guestFormContainer = ref<HTMLElement | null>(null)
 
 const scrollToTop = async () => {
   await nextTick()
@@ -416,34 +455,33 @@ const scrollToTop = async () => {
   }
 }
 
-const focusInvalidField = async () => {
-  await nextTick()
-
-  const firstInvalidField =
-    guestFormContainer.value?.querySelector<HTMLElement>(
-      '[aria-invalid="true"]'
-    )
-
-  firstInvalidField?.focus()
-}
-
 // =========================================
 // Continue to Booking Review
 // =========================================
 
 const handleContinueToReview = async () => {
-  if (isSubmitting.value) return
-
   hasAttemptedReview.value = true
 
   if (!validateGuestInformation()) {
-    await focusInvalidField()
+    await nextTick()
+
+    if (import.meta.client) {
+      const firstInvalidField =
+        document.querySelector<HTMLElement>(
+          '[aria-invalid="true"]'
+        )
+
+      firstInvalidField?.focus()
+    }
+
     return
   }
 
+  // Reset previous confirmation
   isConfirmed.value = false
-  bookingError.value = ''
+  reviewCompleted.value = false
 
+  // Move to review step
   currentStep.value = 'review'
 
   await scrollToTop()
@@ -454,202 +492,54 @@ const handleContinueToReview = async () => {
 // =========================================
 
 const handleEditDetails = async () => {
-  if (
-    isSubmitting.value ||
-    submissionStatus.value === 'success'
-  ) {
-    return
-  }
-
   currentStep.value = 'details'
-  isConfirmed.value = false
 
-  submissionStatus.value = 'idle'
-  bookingError.value = ''
-  bookingReference.value = ''
+  isConfirmed.value = false
+  reviewCompleted.value = false
 
   await scrollToTop()
 }
 
 // =========================================
-// Confirmation Permission
+// Booking Review Confirmation
 // =========================================
-
 
 const canConfirmReservation = computed(() => {
   return (
-    currentStep.value === 'review' &&
+    isReviewStep.value &&
     isConfirmed.value &&
     hotelPolicies.length > 0 &&
-    submissionStatus.value === 'idle' &&
-    !isSubmitting.value
+    !reviewCompleted.value
   )
 })
-// =========================================
-// Prepare Customer Booking Draft
-// =========================================
-
-// =========================================
-// Temporary Mock Booking Submission
-// =========================================
-
-const createMockBooking = async (): Promise<{
-  bookingReference: string
-}> => {
-  const scenario = mockScenario.value
-
-  // Simulate a network request.
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, 1500)
-  })
-
-  // Simulate a confirmed request failure.
-  if (scenario === 'error') {
-    throw new Error(
-      'The simulated booking request failed. Please try again.'
-    )
-  }
-
-  // Generate a temporary demo reference.
-  // A real booking reference must come from the backend.
-
-  const reference =
-    `DEMO-STZ-${Date.now().toString(36).toUpperCase()}`
-
-  return {
-    bookingReference: reference
-  }
-}
-
-// =========================================
-// Submit Reservation
-// =========================================
-
-const submitReservation = async () => {
-  // Prevent duplicate submissions.
-  if (
-    isSubmitting.value ||
-    submissionStatus.value === 'loading' ||
-    submissionStatus.value === 'success'
-  ) {
-    return
-  }
-
-  // Require the correct checkout step.
-  const validStep =
-    currentStep.value === 'review' ||
-    (
-      currentStep.value === 'result' &&
-      submissionStatus.value === 'error'
-    )
-
-  if (!validStep) return
-
-  // Require booking policy confirmation.
-  if (
-    !isConfirmed.value ||
-    hotelPolicies.length === 0
-  ) {
-    return
-  }
-
-  // Validate guest information again.
-  if (!validateGuestInformation()) {
-    await handleEditDetails()
-    await focusInvalidField()
-    return
-  }
-
-  // Start submission.
-  isSubmitting.value = true
-  submissionStatus.value = 'loading'
-  bookingError.value = ''
-  bookingReference.value = ''
-
-  currentStep.value = 'result'
-
-  try {
-    await scrollToTop()
-
-    // Temporary mock request.
-    // Replace with the approved booking service later.
-    const result = await createMockBooking()
-
-    bookingReference.value =
-      result.bookingReference
-
-    submissionStatus.value = 'success'
-
-  } catch (error: unknown) {
-    submissionStatus.value = 'error'
-
-    bookingError.value =
-      error instanceof Error
-        ? error.message
-        : 'Unable to create the reservation.'
-
-  } finally {
-    isSubmitting.value = false
-  }
-}
-
-// =========================================
-// Confirm Reservation Handler
-// =========================================
 
 const handleConfirmReservation = async () => {
-  if (!canConfirmReservation.value) return
-
-  await submitReservation()
-}
-
-// =========================================
-// Retry Failed Booking
-// =========================================
-
-const handleRetryBooking = async () => {
-  if (
-    currentStep.value !== 'result' ||
-    submissionStatus.value !== 'error' ||
-    isSubmitting.value
-  ) {
+  if (!canConfirmReservation.value) {
     return
   }
 
-  await submitReservation()
-}
-
-// =========================================
-// Return to Booking Review
-// =========================================
-
-const handleBackToReview = async () => {
-  if (
-    isSubmitting.value ||
-    submissionStatus.value !== 'error'
-  ) {
+  // Validate again before proceeding
+  if (!validateGuestInformation()) {
+    await handleEditDetails()
     return
   }
 
-  submissionStatus.value = 'idle'
-  bookingError.value = ''
-  bookingReference.value = ''
+  // Temporary confirmation for Requirement 3
+  reviewCompleted.value = true
 
-  isConfirmed.value = false
-
-  currentStep.value = 'review'
-
-  await scrollToTop()
+  // Actual booking submission will be
+  // implemented in Requirement 4.
 }
 
 // =========================================
-// Reset Confirmation After Guest Changes
+// Reset Confirmation When Guest Data Changes
 // =========================================
 
 watch(
   guest,
   () => {
     isConfirmed.value = false
+    reviewCompleted.value = false
 
     if (hasAttemptedReview.value) {
       validateGuestInformation()
@@ -657,6 +547,10 @@ watch(
   },
   { deep: true }
 )
+
+watch(isConfirmed, () => {
+  reviewCompleted.value = false
+})
 </script>
 
 <template>
@@ -680,16 +574,106 @@ watch(
         class="font-serif text-3xl font-bold
                text-[#2B3543] outline-none sm:text-4xl"
       >
-        {{ pageTitle }}
+        {{
+          isReviewStep
+            ? 'Review Your Reservation'
+            : 'Complete Your Reservation'
+        }}
       </h1>
 
       <p class="mt-2 text-sm text-gray-500">
-        {{ pageDescription }}
+        {{
+          isReviewStep
+            ? 'Verify all details before confirming your reservation.'
+            : 'Review your stay details and enter guest information.'
+        }}
       </p>
     </header>
 
     <!-- ================================= -->
     <!-- Checkout Progress -->
+    <!-- ================================= -->
+
+    <div
+      class="flex items-center justify-center gap-3
+             rounded-xl border border-[#E2E6EC]
+             bg-white p-4 sm:gap-6"
+    >
+
+      <!-- Step 1 -->
+
+      <div class="flex items-center gap-2">
+
+        <span
+          class="flex h-8 w-8 shrink-0 items-center
+                 justify-center rounded-full text-sm
+                 font-semibold"
+          :class="isReviewStep
+            ? 'bg-green-100 text-green-700'
+            : 'bg-[#233548] text-white'"
+        >
+          <Icon
+            v-if="isReviewStep"
+            name="lucide:check"
+            class="h-4 w-4"
+            aria-hidden="true"
+          />
+
+          <span v-else>1</span>
+        </span>
+
+        <span
+          class="text-xs font-medium
+                 text-[#2B3543] sm:text-sm"
+          :aria-current="!isReviewStep
+            ? 'step'
+            : undefined"
+        >
+          Your Details
+        </span>
+
+      </div>
+
+      <!-- Connector -->
+
+      <div
+        class="h-px w-8 bg-[#E2E6EC] sm:w-20"
+        aria-hidden="true"
+      />
+
+      <!-- Step 2 -->
+
+      <div class="flex items-center gap-2">
+
+        <span
+          class="flex h-8 w-8 shrink-0 items-center
+                 justify-center rounded-full text-sm
+                 font-semibold"
+          :class="isReviewStep
+            ? 'bg-[#233548] text-white'
+            : 'bg-gray-100 text-gray-500'"
+        >
+          2
+        </span>
+
+        <span
+          class="text-xs font-medium sm:text-sm"
+          :class="isReviewStep
+            ? 'text-[#2B3543]'
+            : 'text-gray-500'"
+          :aria-current="isReviewStep
+            ? 'step'
+            : undefined"
+        >
+          Review &amp; Confirm
+        </span>
+
+      </div>
+
+    </div>
+
+    <!-- ================================= -->
+    <!-- Mock Data Notice -->
     <!-- ================================= -->
 
     <nav
@@ -770,11 +754,8 @@ watch(
         aria-hidden="true"
       />
 
-      <p>
-        Preview only. Reservation details, prices,
-        policies and booking submission are simulated.
-        No actual booking or payment will be created.
-      </p>
+      Preview only. Reservation details, prices and
+      policies are temporary mock data.
     </div>
   </div>
 </div>
@@ -794,9 +775,11 @@ watch(
 
       <div class="min-w-0 space-y-6 lg:col-span-8">
 
-        <!-- STEP 1: Your Details -->
+        <!-- STEP 1: CHECKOUT DETAILS -->
 
         <template v-if="currentStep === 'details'">
+
+          <!-- Selected Room Summary -->
 
           <CheckoutRoomSummary
             :room="selectedRoom"
@@ -808,27 +791,22 @@ watch(
             :nights="reservation.nights"
           />
 
-          <div ref="guestFormContainer">
+          <!-- Guest Information Form -->
 
-            <GuestInformationForm
-              v-model="guest"
-              :errors="guestErrors"
-              :disabled="isSubmitting"
-            />
-
-          </div>
+          <GuestInformationForm
+            v-model="guest"
+            :errors="guestErrors"
+          />
 
           <!-- Validation Error -->
 
           <div
             v-if="hasAttemptedReview &&
                   Object.keys(guestErrors).length > 0"
-            class="flex items-start gap-3
-                   rounded-xl border border-red-200
-                   bg-red-50 p-4"
+            class="flex items-start gap-3 rounded-xl
+                   border border-red-200 bg-red-50 p-4"
             role="alert"
           >
-
             <Icon
               name="lucide:alert-circle"
               class="mt-0.5 h-5 w-5 shrink-0
@@ -837,7 +815,6 @@ watch(
             />
 
             <div>
-
               <p class="text-sm font-semibold text-red-800">
                 Please check your guest information.
               </p>
@@ -846,14 +823,12 @@ watch(
                 Correct the highlighted fields
                 before continuing.
               </p>
-
             </div>
-
           </div>
 
         </template>
 
-        <!-- STEP 2: Booking Review -->
+        <!-- STEP 2: BOOKING REVIEW -->
 
         <template v-else>
 
@@ -867,9 +842,36 @@ watch(
             :adults="reservation.adults"
             :children="reservation.children"
             :hotel-policies="hotelPolicies"
-            :disabled="isSubmitting"
             @edit="handleEditDetails"
           />
+
+          <!-- Temporary Review Success -->
+
+          <div
+            v-if="reviewCompleted"
+            class="flex items-start gap-3 rounded-xl
+                   border border-green-200 bg-green-50
+                   p-4"
+            role="status"
+          >
+            <Icon
+              name="lucide:circle-check"
+              class="mt-0.5 h-5 w-5 shrink-0
+                     text-green-600"
+              aria-hidden="true"
+            />
+
+            <div>
+              <p class="text-sm font-semibold text-green-800">
+                Reservation review completed.
+              </p>
+
+              <p class="mt-1 text-xs text-green-700">
+                Your details have been reviewed and
+                confirmed. No booking has been created yet.
+              </p>
+            </div>
+          </div>
 
         </template>
 
@@ -892,23 +894,25 @@ watch(
           <!-- Checkout Actions -->
 
           <div
-            class="space-y-3 rounded-2xl
-                   border border-[#E2E6EC]
-                   bg-white p-5 shadow-sm"
+            class="space-y-3 rounded-2xl border
+                   border-[#E2E6EC] bg-white
+                   p-5 shadow-sm"
           >
 
-            <!-- Continue to Review -->
+            <!-- STEP 1: Continue to Review -->
 
             <template v-if="currentStep === 'details'">
 
               <button
                 type="button"
-                :disabled="isSubmitting || hasSelectionError"
                 class="flex w-full items-center
                        justify-center gap-2 rounded-lg
                        bg-[#233548] px-5 py-3.5
                        text-sm font-semibold text-white
-                       transition hover:bg-[#34495E]"
+                       transition hover:bg-[#34495E]
+                       focus-visible:outline-2
+                       focus-visible:outline-offset-2
+                       focus-visible:outline-[#233548]"
                 @click="handleContinueToReview"
               >
                 Continue to Review
@@ -918,31 +922,19 @@ watch(
                   class="h-4 w-4"
                   aria-hidden="true"
                 />
-
               </button>
-              <p
-                v-if="hasValidSelection"
-                class="rounded-lg border border-amber-200
-                      bg-amber-50 p-3 text-xs
-                      leading-relaxed text-amber-800"
-                role="status"
-              >
-                Room selection has been received.
-                Booking confirmation will be available
-                after room and pricing integration is complete.
-              </p>
 
               <p
                 class="text-center text-xs
                        leading-relaxed text-gray-500"
               >
-                Review your reservation before
-                confirming your booking.
+                You can review your reservation details
+                before confirming your booking.
               </p>
 
             </template>
 
-            <!-- Confirm Reservation -->
+            <!-- STEP 2: Confirm Reservation -->
 
             <template v-else>
 
@@ -958,16 +950,20 @@ watch(
                        disabled:opacity-50"
                 @click="handleConfirmReservation"
               >
-
                 <Icon
                   name="lucide:check-circle"
                   class="h-4 w-4"
                   aria-hidden="true"
                 />
 
-                Confirm Reservation
-
+                {{
+                  reviewCompleted
+                    ? 'Review Confirmed'
+                    : 'Confirm Reservation'
+                }}
               </button>
+
+              <!-- Confirmation Requirement -->
 
               <p
                 v-if="!isConfirmed"
@@ -978,21 +974,18 @@ watch(
                 before confirming your reservation.
               </p>
 
-              <!-- Back to Details -->
+              <!-- Back Button -->
 
               <button
                 type="button"
-                :disabled="isSubmitting"
                 class="flex w-full items-center
                        justify-center gap-2 rounded-lg
                        border border-[#E2E6EC]
                        px-5 py-3 text-sm font-medium
                        text-[#233548] transition
-                       hover:bg-[#F8F7F4]
-                       disabled:opacity-50"
+                       hover:bg-[#F8F7F4]"
                 @click="handleEditDetails"
               >
-
                 <Icon
                   name="lucide:arrow-left"
                   class="h-4 w-4"
@@ -1000,51 +993,9 @@ watch(
                 />
 
                 Back to Details
-
               </button>
 
             </template>
-
-          </div>
-
-          <!-- Development-only Mock Test Control -->
-
-          <div
-            v-if="currentStep === 'review'"
-            class="rounded-xl border border-dashed
-                   border-gray-300 bg-[#F8F7F4] p-4"
-          >
-
-            <label
-              for="mock-scenario"
-              class="mb-2 block text-xs
-                     font-semibold text-gray-600"
-            >
-              Mock Submission Scenario
-            </label>
-
-            <select
-              id="mock-scenario"
-              v-model="mockScenario"
-              :disabled="isSubmitting"
-              class="w-full rounded-lg border
-                     border-[#E2E6EC] bg-white
-                     px-3 py-2 text-sm
-                     text-[#2B3543]"
-            >
-              <option value="success">
-                Simulate Success
-              </option>
-
-              <option value="error">
-                Simulate Failure
-              </option>
-            </select>
-
-            <p class="mt-2 text-xs text-gray-500">
-              Temporary testing control.
-              Remove during API integration.
-            </p>
 
           </div>
 
