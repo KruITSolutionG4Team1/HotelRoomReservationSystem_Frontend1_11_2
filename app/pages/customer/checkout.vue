@@ -1,16 +1,31 @@
 
 <script setup lang="ts">
+// =========================================
+// Component Imports
+// =========================================
+
 import CheckoutRoomSummary from '~/components/booking/checkoutRoomSummary.vue'
 import BookingPriceSummary from '~/components/booking/bookingPriceSummary.vue'
+import GuestInformationForm from '~/components/booking/guestInformationForm.vue'
+
+// =========================================
+// Type Imports
+// =========================================
 
 import type {
   BookingRoomInfo,
-  BookingPriceBreakdown
+  BookingPriceBreakdown,
+  BookingGuestInfo
 } from '~/types/booking'
+
+// =========================================
+// Page Configuration
+// =========================================
 
 definePageMeta({
   layout: 'customer',
   secureCheckout: true,
+  public: import.meta.dev,
   breadcrumbs: [
     {
       label: 'Rooms',
@@ -70,12 +85,125 @@ const priceBreakdown: BookingPriceBreakdown = {
   discountAmount: 0,
   totalAmount: 924
 }
+
+// =========================================
+// Guest Information State
+// =========================================
+
+const guest = ref<BookingGuestInfo>({
+  fullName: '',
+  email: '',
+  phone: '',
+  specialRequests: ''
+})
+
+// =========================================
+// Guest Validation State
+// =========================================
+
+type GuestErrors = Partial<
+  Record<keyof BookingGuestInfo, string>
+>
+
+const guestErrors = ref<GuestErrors>({})
+
+const guestValidationPassed = ref(false)
+
+const hasAttemptedReview = ref(false)
+
+// =========================================
+// Validate Guest Information
+// =========================================
+
+const validateGuestInformation = (): boolean => {
+  const errors: GuestErrors = {}
+
+  // Validate Full Name
+  if (!guest.value.fullName.trim()) {
+    errors.fullName = 'Full name is required.'
+  }
+
+  // Validate Email Address
+  const email = guest.value.email.trim()
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+  if (!email) {
+    errors.email = 'Email address is required.'
+  } else if (!emailPattern.test(email)) {
+    errors.email = 'Please enter a valid email address.'
+  }
+
+  // Validate Optional Phone Number
+  const phone = guest.value.phone?.trim() ?? ''
+
+  if (phone) {
+    const phonePattern = /^\+?[\d\s()-]+$/
+    const digits = phone.replace(/\D/g, '')
+
+    if (
+      !phonePattern.test(phone) ||
+      digits.length < 7 ||
+      digits.length > 15
+    ) {
+      errors.phone = 'Please enter a valid phone number.'
+    }
+  }
+
+  // Validate Optional Special Requests
+  if ((guest.value.specialRequests?.length ?? 0) > 500) {
+    errors.specialRequests =
+      'Special requests cannot exceed 500 characters.'
+  }
+
+  // Update Validation Errors
+  guestErrors.value = errors
+
+  // Return Validation Result
+  return Object.keys(errors).length === 0
+}
+
+// =========================================
+// Continue to Booking Review
+// =========================================
+
+const handleContinueToReview = () => {
+  hasAttemptedReview.value = true
+
+  guestValidationPassed.value =
+    validateGuestInformation()
+
+  if (!guestValidationPassed.value) {
+    return
+  }
+
+  // Booking Review will be implemented
+  // in Requirement 3.
+}
+
+// =========================================
+// Reset Validation When Guest Data Changes
+// =========================================
+
+watch(
+  guest,
+  () => {
+    guestValidationPassed.value = false
+
+    if (hasAttemptedReview.value) {
+      validateGuestInformation()
+    }
+  },
+  { deep: true }
+)
 </script>
 
 <template>
   <div class="space-y-6">
 
+    <!-- ================================= -->
     <!-- Page Heading -->
+    <!-- ================================= -->
+
     <header>
       <p
         class="mb-2 text-xs font-semibold uppercase
@@ -97,7 +225,10 @@ const priceBreakdown: BookingPriceBreakdown = {
       </p>
     </header>
 
+    <!-- ================================= -->
     <!-- Mock Data Notice -->
+    <!-- ================================= -->
+
     <div
       class="flex items-center gap-2 rounded-lg
              border border-amber-200 bg-amber-50
@@ -113,16 +244,23 @@ const priceBreakdown: BookingPriceBreakdown = {
       are temporary mock data.
     </div>
 
+    <!-- ================================= -->
     <!-- Main Checkout Layout -->
+    <!-- ================================= -->
+
     <div
       class="grid grid-cols-1 items-start
              gap-6 lg:grid-cols-12"
     >
 
+      <!-- ================================= -->
       <!-- Left Column -->
+      <!-- ================================= -->
+
       <div class="min-w-0 space-y-6 lg:col-span-8">
 
         <!-- Selected Room Summary -->
+
         <CheckoutRoomSummary
           :room="selectedRoom"
           :check-in-date="reservation.checkInDate"
@@ -133,23 +271,134 @@ const priceBreakdown: BookingPriceBreakdown = {
           :nights="reservation.nights"
         />
 
+        <!-- ================================= -->
         <!-- Guest Information Form -->
-        <!-- Implement in Requirement 2 -->
+        <!-- ================================= -->
 
+        <GuestInformationForm
+          v-model="guest"
+          :errors="guestErrors"
+        />
+
+        <!-- ================================= -->
+        <!-- Guest Validation Success Message -->
+        <!-- ================================= -->
+
+        <div
+          v-if="guestValidationPassed"
+          class="flex items-start gap-3 rounded-xl
+                 border border-green-200 bg-green-50
+                 p-4"
+          role="status"
+        >
+          <Icon
+            name="lucide:circle-check"
+            class="mt-0.5 h-5 w-5 shrink-0
+                   text-green-600"
+            aria-hidden="true"
+          />
+
+          <div>
+            <p class="text-sm font-semibold text-green-800">
+              Guest information is valid.
+            </p>
+
+            <p class="mt-1 text-xs text-green-700">
+              Your guest details are ready for booking review.
+            </p>
+          </div>
+        </div>
+
+        <!-- ================================= -->
+        <!-- Guest Validation Error Message -->
+        <!-- ================================= -->
+
+        <div
+          v-if="hasAttemptedReview &&
+                Object.keys(guestErrors).length > 0"
+          class="flex items-start gap-3 rounded-xl
+                 border border-red-200 bg-red-50
+                 p-4"
+          role="alert"
+        >
+          <Icon
+            name="lucide:alert-circle"
+            class="mt-0.5 h-5 w-5 shrink-0
+                   text-red-600"
+            aria-hidden="true"
+          />
+
+          <div>
+            <p class="text-sm font-semibold text-red-800">
+              Please check your guest information.
+            </p>
+
+            <p class="mt-1 text-xs text-red-700">
+              Correct the highlighted fields before continuing.
+            </p>
+          </div>
+        </div>
+
+        <!-- ================================= -->
         <!-- Booking Review -->
         <!-- Implement in Requirement 3 -->
+        <!-- ================================= -->
 
       </div>
 
+      <!-- ================================= -->
       <!-- Right Column -->
+      <!-- ================================= -->
+
       <aside class="min-w-0 lg:col-span-4">
 
-        <div class="lg:sticky lg:top-24">
+        <div class="space-y-4 lg:sticky lg:top-24">
 
           <!-- Booking Price Summary -->
+
           <BookingPriceSummary
             :price="priceBreakdown"
           />
+
+          <!-- ================================= -->
+          <!-- Continue to Review -->
+          <!-- ================================= -->
+
+          <div
+            class="rounded-2xl border border-[#E2E6EC]
+                   bg-white p-5 shadow-sm"
+          >
+
+            <button
+              type="button"
+              class="flex w-full items-center
+                     justify-center gap-2 rounded-lg
+                     bg-[#233548] px-5 py-3.5
+                     text-sm font-semibold text-white
+                     transition hover:bg-[#34495E]
+                     focus-visible:outline-2
+                     focus-visible:outline-offset-2
+                     focus-visible:outline-[#233548]"
+              @click="handleContinueToReview"
+            >
+              Continue to Review
+
+              <Icon
+                name="lucide:arrow-right"
+                class="h-4 w-4"
+                aria-hidden="true"
+              />
+            </button>
+
+            <p
+              class="mt-3 text-center text-xs
+                     leading-relaxed text-gray-500"
+            >
+              You can review your reservation details
+              before confirming your booking.
+            </p>
+
+          </div>
 
         </div>
 
