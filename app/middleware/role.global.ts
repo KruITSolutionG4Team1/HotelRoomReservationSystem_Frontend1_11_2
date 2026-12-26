@@ -36,6 +36,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // Prevent redirect loops on error pages.
   if (to.path === '/403' || to.path === '/404') return
 
+  // Hydrate user from token cookie on every route (public pages included),
+  // so the public header can show the signed-in account after a reload.
+  const auth = useAuthStore()
+  if (auth.accessToken && !auth.user) {
+    await auth.fetchCurrentUser()
+  }
+
   // Room details use local preview data and are available before login.
   if (to.meta.public === true) return
 
@@ -52,13 +59,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   // Public route without auth metadata.
   if (!guestOnly && !requiresAuth) return
-
-  const auth = useAuthStore()
-
-  // Hydrate user from token cookie.
-  if (auth.accessToken && !auth.user) {
-    await auth.fetchCurrentUser()
-  }
 
   const isAuthed = Boolean(auth.accessToken && auth.user)
   const role = normalizeRole(auth.user?.role)

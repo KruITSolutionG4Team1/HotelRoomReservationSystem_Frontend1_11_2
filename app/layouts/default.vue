@@ -1,9 +1,49 @@
 <script setup lang="ts">
+import type { UserMenuItem, UserNavProfile } from '~/types/navigation'
+import { PORTAL_ROLE_NAV, getRoleNavigation } from '~/utils/navigation'
+
 const route = useRoute()
 const mobileOpen = ref(false)
+const auth = useAuthStore()
 
 const breadcrumbs = computed(() => route.meta.breadcrumbs ?? [])
 const isFullBleed = computed(() => Boolean(route.meta.fullBleed))
+
+const ROLE_LABELS: Record<string, string> = {
+  CUSTOMER: 'Guest',
+  FRONT_DESK: 'Front Desk',
+  HOUSEKEEPING: 'Housekeeping',
+  HOTEL_ADMIN: 'Hotel Admin',
+  SUPER_ADMIN: 'Super Admin',
+  STAFF: 'Staff',
+}
+
+const headerUser = computed<UserNavProfile | null>(() => {
+  if (!auth.user) return null
+  return {
+    name: auth.user.fullName,
+    email: auth.user.email,
+    roleLabel: ROLE_LABELS[auth.user.role] ?? 'Member',
+  }
+})
+
+const headerUserMenu = computed<UserMenuItem[] | undefined>(() => {
+  if (!auth.user) return undefined
+  const navRole = PORTAL_ROLE_NAV[auth.user.role] ?? 'customer'
+  return getRoleNavigation(navRole).userMenu
+})
+
+function handleUserSelect(item: UserMenuItem): void {
+  if (item.key === 'logout') return
+  mobileOpen.value = false
+  if (item.to) navigateTo(item.to)
+}
+
+async function handleLogout(): Promise<void> {
+  mobileOpen.value = false
+  await auth.logout()
+  await navigateTo('/customer/home')
+}
 </script>
 
 <template>
@@ -11,13 +51,22 @@ const isFullBleed = computed(() => Boolean(route.meta.fullBleed))
     <NavigationAppHeader
       role="public"
       variant="public"
+      :user="headerUser"
+      :user-menu="headerUserMenu"
+      :loading="auth.loading"
       @toggle-mobile-menu="mobileOpen = true"
+      @user-select="handleUserSelect"
+      @logout="handleLogout"
     />
 
     <NavigationMobileNav
       v-model:open="mobileOpen"
       role="public"
       theme="light"
+      :user="headerUser"
+      :user-menu="headerUserMenu"
+      @user-select="handleUserSelect"
+      @logout="handleLogout"
     />
 
     <main class="flex-1">

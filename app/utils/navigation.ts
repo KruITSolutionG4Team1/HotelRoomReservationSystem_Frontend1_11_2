@@ -175,7 +175,7 @@ export const getRoleNavigation = (role: NavigationRole): RoleNavigationConfig =>
 }
 
 // Portal role (as shown in auth/role guards) → navigation config key
-const PORTAL_ROLE_NAV: Record<string, NavigationRole> = {
+export const PORTAL_ROLE_NAV: Record<string, NavigationRole> = {
   CUSTOMER: 'customer',
   FRONT_DESK: 'front-desk',
   HOUSEKEEPING: 'housekeeping',
