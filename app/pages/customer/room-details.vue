@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import RoomGallery from '~/components/customer/room-details/RoomGallery.vue'
-definePageMeta({ layout: 'customer' })
+definePageMeta({ layout: 'customer', public: true })
 
 
 const title = 'Room Details'

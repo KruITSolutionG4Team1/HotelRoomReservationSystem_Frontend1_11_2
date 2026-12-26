@@ -23,7 +23,7 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
-    '/': { redirect: '/customer/room-details' },
+    '/': { redirect: '/customer/home' },
   },
   vite: {
     plugins: [

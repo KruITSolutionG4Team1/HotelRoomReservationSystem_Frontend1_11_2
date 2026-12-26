@@ -1,7 +1,7 @@
 <script setup lang="ts">
-await navigateTo('/auth/login')
+await navigateTo('/customer/home', { replace: true })
 </script>
 
 <template>
-  <main>Opening the login page…</main>
+  <main>Opening the hotel homepage…</main>
 </template>

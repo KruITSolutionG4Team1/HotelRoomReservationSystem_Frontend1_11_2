@@ -3,6 +3,7 @@ import type { RoomSortOption } from '~/composables/useRoomSearchResults'
 
 definePageMeta({
   layout: 'default',
+  public: true,
   breadcrumbs: [{ label: 'Room Search Results' }],
 })
 
