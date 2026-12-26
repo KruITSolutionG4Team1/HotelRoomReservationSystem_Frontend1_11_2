@@ -26,7 +26,7 @@ export const useApi = (): AxiosInstance => {
 
   const instance = axios.create({
     baseURL,
-    timeout: 15000,
+    timeout: Number(config.public.apiTimeout) || 30000,
     withCredentials,
     headers: {
       'Content-Type': 'application/json',

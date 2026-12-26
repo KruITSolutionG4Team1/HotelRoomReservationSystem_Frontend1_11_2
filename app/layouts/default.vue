@@ -76,7 +76,7 @@ async function handleLogout(): Promise<void> {
       >
         <NavigationAppBreadcrumbs
           home-label="Home"
-          home-to="/"
+          home-to="/customer/home"
           :items="breadcrumbs"
         />
       </div>

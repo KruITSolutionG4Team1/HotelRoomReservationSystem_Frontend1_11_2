@@ -2,7 +2,6 @@
 <script setup lang="ts">
 definePageMeta({
   layout: 'superadmin',
-  public: true,
 })
 
 // Mock statistics - replace with API data later

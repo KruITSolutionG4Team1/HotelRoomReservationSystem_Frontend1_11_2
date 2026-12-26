@@ -8,7 +8,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
      apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1',
-      apiTimeout: Number(process.env.NUXT_PUBLIC_API_TIMEOUT || 15000),
+      apiTimeout: Number(process.env.NUXT_PUBLIC_API_TIMEOUT || 30000),
       apiWithCredentials: process.env.NUXT_PUBLIC_API_WITH_CREDENTIALS === 'true',
       roomSearchMock: process.env.NUXT_PUBLIC_ROOM_SEARCH_MOCK === 'true',
       hotelAdminMock: process.env.NUXT_PUBLIC_HOTEL_ADMIN_MOCK === 'true',

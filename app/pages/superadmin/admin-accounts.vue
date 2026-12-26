@@ -3,7 +3,6 @@ import { reactive, ref } from 'vue'
 
 definePageMeta({
   layout: 'superadmin',
-  public: true,
 })
 
 type AdminAccount = {

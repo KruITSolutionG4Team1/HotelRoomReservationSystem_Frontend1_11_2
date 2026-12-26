@@ -9,13 +9,6 @@ const PATH_ROLES: Array<{ prefix: string; roles: string[] }> = [
   { prefix: '/customer', roles: ['CUSTOMER'] },
 ]
 
-// Public hotel pages
-const PUBLIC_ROUTES = new Set([
-  '/customer/home',
-  '/customer/about-us',
-  '/customer/room-list',
-])
-
 function normalizeRole(role?: string | null): string {
   return (role ?? '').toUpperCase().replace(/^ROLE_/, '')
 }

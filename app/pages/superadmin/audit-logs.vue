@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 
 definePageMeta({
   layout: 'superadmin',
-  public: true,
 })
 
 type AuditAction = 'Update' | 'Create' | 'Suspend'

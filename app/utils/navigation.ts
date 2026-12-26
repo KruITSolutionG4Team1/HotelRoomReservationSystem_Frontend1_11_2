@@ -5,7 +5,7 @@ import type {
 } from '~/types/navigation'
 
 export const PUBLIC_NAV_ITEMS: NavItem[] = [
-  { key: 'home', label: 'Home', to: '/', exact: true },
+  { key: 'home', label: 'Home', to: '/customer/home', exact: true },
   { key: 'rooms', label: 'Rooms', to: '/customer/room-list' },
   { key: 'about', label: 'About Us', to: '/about' },
  { key: 'contact', label: 'Contact', to: '/customer/home#contact' },
@@ -28,7 +28,7 @@ export const ROLE_NAVIGATION: Record<NavigationRole, RoleNavigationConfig> = {
     role: 'public',
     portalTitle: 'StayZen HOTEL',
     portalSubtitle: 'Boutique Hotel & Suites',
-    homeRoute: '/',
+    homeRoute: '/customer/home',
     sections: [{ key: 'public-main', items: PUBLIC_NAV_ITEMS }],
     sidebarFooterItems: [],
     userMenu: [
