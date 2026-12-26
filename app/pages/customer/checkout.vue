@@ -254,7 +254,7 @@ const hotelPolicies: string[] = [
 // Checkout Step State
 // =========================================
 
-
+type CheckoutStep = 'details' | 'review' | 'result'
 
 const currentStep = ref<CheckoutStep>('details')
 
@@ -281,15 +281,25 @@ const guest = ref<BookingGuestInfo>({
   specialRequests: ''
 })
 
-const guestErrors = ref<GuestInformationErrors>({})
+type GuestErrors = Partial<
+  Record<keyof BookingGuestInfo, string>
+>
+
+const guestErrors = ref<GuestErrors>({})
 const hasAttemptedReview = ref(false)
 
 // =========================================
 // Booking Submission State
 // =========================================
 
+type SubmissionStatus =
+  | 'idle'
+  | 'loading'
+  | 'success'
+  | 'error'
+
 const submissionStatus =
-  ref<BookingSubmissionStatus>('idle')
+  ref<SubmissionStatus>('idle')
 
 const isSubmitting = ref(false)
 
@@ -303,7 +313,7 @@ const bookingError = ref('')
 // Change to 'error' when testing failure.
 // This must be removed during API integration.
 
-const mockScenario = ref<MockBookingScenario>('success')
+const mockScenario = ref<'success' | 'error'>('success')
 
 // =========================================
 // Dynamic Page Heading
@@ -422,7 +432,7 @@ const focusInvalidField = async () => {
 // =========================================
 
 const handleContinueToReview = async () => {
-  if (isSubmitting.value || hasSelectionError.value) return
+  if (isSubmitting.value) return
 
   hasAttemptedReview.value = true
 
@@ -469,8 +479,6 @@ const handleEditDetails = async () => {
 const canConfirmReservation = computed(() => {
   return (
     currentStep.value === 'review' &&
-    !hasIncomingSelection.value &&
-    !hasSelectionError.value &&
     isConfirmed.value &&
     hotelPolicies.length > 0 &&
     submissionStatus.value === 'idle' &&
@@ -481,82 +489,35 @@ const canConfirmReservation = computed(() => {
 // Prepare Customer Booking Draft
 // =========================================
 
-const buildBookingDraft = (): CustomerBookingDraft => {
-  return {
-    roomTypeId: selectedRoom.roomTypeId,
-    checkInDate: reservation.checkInDate,
-    checkOutDate: reservation.checkOutDate,
-    adults: reservation.adults,
-    children: reservation.children,
-    roomQuantity: reservation.roomsCount,
-
-    guest: {
-      fullName: guest.value.fullName.trim(),
-      email: guest.value.email.trim(),
-      phone: guest.value.phone?.trim() || undefined,
-      specialRequests:
-        guest.value.specialRequests?.trim() || undefined
-    }
-  }
-}
-
-// =========================================
-// Prepare Customer Booking Draft
-// =========================================
-
-
-const buildBookingDraft = (): CustomerBookingDraft => {
-  return {
-    roomTypeId: selectedRoom.value.roomTypeId,
-    checkInDate: reservation.value.checkInDate,
-    checkOutDate: reservation.value.checkOutDate,
-    adults: reservation.value.adults,
-    children: reservation.value.children,
-    roomQuantity: reservation.value.roomsCount,
-
-    guest: {
-      fullName: guest.value.fullName.trim(),
-      email: guest.value.email.trim(),
-      phone: guest.value.phone?.trim() || undefined,
-      specialRequests:
-        guest.value.specialRequests?.trim() || undefined
-    }
-  }
-}
-
-
 // =========================================
 // Temporary Mock Booking Submission
 // =========================================
 
-const createMockBooking = async (
-  draft: CustomerBookingDraft
-): Promise<MockBookingCreationResult> => {
-
+const createMockBooking = async (): Promise<{
+  bookingReference: string
+}> => {
   const scenario = mockScenario.value
 
-  // Simulate a network request
+  // Simulate a network request.
   await new Promise<void>((resolve) => {
     setTimeout(resolve, 1500)
   })
 
+  // Simulate a confirmed request failure.
   if (scenario === 'error') {
     throw new Error(
       'The simulated booking request failed. Please try again.'
     )
   }
 
-  // Basic mock data check
-  if (!draft.roomTypeId) {
-    throw new Error('Room type is required.')
-  }
+  // Generate a temporary demo reference.
+  // A real booking reference must come from the backend.
 
   const reference =
     `DEMO-STZ-${Date.now().toString(36).toUpperCase()}`
 
   return {
-    bookingReference: reference,
-    isMock: true
+    bookingReference: reference
   }
 }
 
@@ -565,10 +526,8 @@ const createMockBooking = async (
 // =========================================
 
 const submitReservation = async () => {
-  // Prevent incomplete integration and duplicate submissions.
+  // Prevent duplicate submissions.
   if (
-    hasIncomingSelection.value ||
-    hasSelectionError.value ||
     isSubmitting.value ||
     submissionStatus.value === 'loading' ||
     submissionStatus.value === 'success'
@@ -576,10 +535,6 @@ const submitReservation = async () => {
     return
   }
 
-  // Require the correct checkout step.
-
-
-  // Keep existing code below.
   // Require the correct checkout step.
   const validStep =
     currentStep.value === 'review' ||
@@ -618,8 +573,7 @@ const submitReservation = async () => {
 
     // Temporary mock request.
     // Replace with the approved booking service later.
-    const bookingDraft = buildBookingDraft()
-    const result = await createMockBooking(bookingDraft)
+    const result = await createMockBooking()
 
     bookingReference.value =
       result.bookingReference
@@ -706,50 +660,121 @@ watch(
 </script>
 
 <template>
-  <section class="page-shell">
-    <header class="page-heading">
-      <p class="eyebrow">customer</p>
-      <h1>Checkout</h1>
-      <p class="muted">Complete your reservation and payment.</p>
+  <div class="space-y-6">
+
+    <!-- ================================= -->
+    <!-- Page Heading -->
+    <!-- ================================= -->
+
+    <header>
+      <p
+        class="mb-2 text-xs font-semibold uppercase
+               tracking-widest text-gray-500"
+      >
+        Reservation Checkout
+      </p>
+
+      <h1
+        ref="pageHeading"
+        tabindex="-1"
+        class="font-serif text-3xl font-bold
+               text-[#2B3543] outline-none sm:text-4xl"
+      >
+        {{ pageTitle }}
+      </h1>
+
+      <p class="mt-2 text-sm text-gray-500">
+        {{ pageDescription }}
+      </p>
     </header>
-    <div class="content-panel">
-      <CommonEmptyState
-        title="Checkout is not available yet"
-        description="The checkout workflow is being finalized. Please try again later."
-      />
-    </div>
-    <!-- Invalid Room Selection -->
-<div
-  v-if="hasSelectionError"
-  class="rounded-xl border border-red-200 bg-red-50 p-5"
-  role="alert"
->
-  <div class="flex items-start gap-3">
-    <Icon
-      name="lucide:alert-circle"
-      class="mt-0.5 h-5 w-5 shrink-0 text-red-600"
-    />
+
+    <!-- ================================= -->
+    <!-- Checkout Progress -->
+    <!-- ================================= -->
+
+    <nav
+      aria-label="Checkout progress"
+      class="rounded-xl border border-[#E2E6EC]
+             bg-white p-4 sm:p-5"
+    >
+
+      <ol class="grid grid-cols-3 gap-2 sm:gap-6">
+
+        <li
+          v-for="(step, index) in steps"
+          :key="step.value"
+          class="flex flex-col items-center
+                 justify-center gap-2 text-center
+                 sm:flex-row"
+          :aria-current="currentStep === step.value
+            ? 'step'
+            : undefined"
+        >
+
+          <!-- Step Number / Completed Icon -->
+
+          <span
+            class="flex h-9 w-9 shrink-0
+                   items-center justify-center
+                   rounded-full text-sm font-semibold"
+            :class="[
+              index < currentStepIndex
+                ? 'bg-green-100 text-green-700'
+                : index === currentStepIndex
+                  ? 'bg-[#233548] text-white'
+                  : 'bg-gray-100 text-gray-500'
+            ]"
+          >
+
+            <Icon
+              v-if="index < currentStepIndex"
+              name="lucide:check"
+              class="h-4 w-4"
+              aria-hidden="true"
+            />
+
+            <span v-else>
+              {{ index + 1 }}
+            </span>
+
+          </span>
+
+          <span
+            class="text-xs font-medium sm:text-sm"
+            :class="index <= currentStepIndex
+              ? 'text-[#2B3543]'
+              : 'text-gray-400'"
+          >
+            {{ step.label }}
+          </span>
+
+        </li>
+
+      </ol>
+
+    </nav>
 
     <div>
       <h3 class="font-semibold text-red-800">
         Incomplete Reservation Details
       </h3>
 
-      <p class="mt-1 text-sm text-red-700">
-        Your room selection is incomplete or invalid.
-        Please return to the room selection page and
-        select your reservation details again.
-      </p>
+    <div
+      class="flex items-start gap-2 rounded-lg
+             border border-amber-200 bg-amber-50
+             p-3 text-sm text-amber-800"
+    >
+      <Icon
+        name="lucide:info"
+        class="mt-0.5 h-4 w-4 shrink-0"
+        aria-hidden="true"
+      />
 
-      <NuxtLink
-        to="/customer/room-list"
-        class="mt-4 inline-flex items-center gap-2
-               rounded-lg bg-[#233548] px-4 py-2
-               text-sm font-medium text-white"
-      >
-        <Icon name="lucide:arrow-left" class="h-4 w-4" />
-        Back to Room Selection
-      </NuxtLink>
+      <p>
+        Preview only. Reservation details, prices,
+        policies and booking submission are simulated.
+        No actual booking or payment will be created.
+      </p>
     </div>
   </div>
 </div>
@@ -759,11 +784,11 @@ watch(
     <!-- Details and Review -->
     <!-- ================================= -->
 
-   <div
-  v-if="!hasSelectionError && currentStep !== 'result'"
-  class="grid grid-cols-1 items-start
-         gap-6 lg:grid-cols-12"
->
+    <div
+      v-if="currentStep !== 'result'"
+      class="grid grid-cols-1 items-start
+             gap-6 lg:grid-cols-12"
+    >
 
       <!-- Left Column -->
 
@@ -880,13 +905,11 @@ watch(
                 type="button"
                 :disabled="isSubmitting || hasSelectionError"
                 class="flex w-full items-center
-                      justify-center gap-2 rounded-lg
-                      bg-[#233548] px-5 py-3.5
-                      text-sm font-semibold text-white
-                      transition hover:bg-[#34495E]
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50"
-               @click="handleContinueToReview"
+                       justify-center gap-2 rounded-lg
+                       bg-[#233548] px-5 py-3.5
+                       text-sm font-semibold text-white
+                       transition hover:bg-[#34495E]"
+                @click="handleContinueToReview"
               >
                 Continue to Review
 
@@ -1036,9 +1059,9 @@ watch(
     <!-- ================================= -->
 
     <div
-  v-else-if="!hasSelectionError && currentStep === 'result'"
-  class="mx-auto w-full max-w-3xl space-y-4"
->
+      v-else
+      class="mx-auto w-full max-w-3xl space-y-4"
+    >
 
       <BookingResult
         v-if="submissionStatus !== 'idle'"
