@@ -173,3 +173,19 @@ export const ROLE_NAVIGATION: Record<NavigationRole, RoleNavigationConfig> = {
 export const getRoleNavigation = (role: NavigationRole): RoleNavigationConfig => {
   return ROLE_NAVIGATION[role]
 }
+
+// Portal role (as shown in auth/role guards) → navigation config key
+const PORTAL_ROLE_NAV: Record<string, NavigationRole> = {
+  CUSTOMER: 'customer',
+  FRONT_DESK: 'front-desk',
+  HOUSEKEEPING: 'housekeeping',
+  HOTEL_ADMIN: 'hotel-admin',
+  SUPER_ADMIN: 'super-admin',
+}
+
+// Home route for an authenticated user's role (accepts ROLE_-prefixed values too)
+export const homeRouteForRole = (role?: string | null): string => {
+  const normalized = (role ?? '').toUpperCase().replace(/^ROLE_/, '')
+  const navKey = PORTAL_ROLE_NAV[normalized]
+  return navKey ? ROLE_NAVIGATION[navKey].homeRoute : '/customer/home'
+}

@@ -36,6 +36,7 @@ export interface NormalizedApiError extends Error {
 
 export interface AuthTokenProvider {
   getAccessToken: () => string | null | undefined | Promise<string | null | undefined>
+  refreshSession?: () => Promise<boolean>
   onUnauthorized?: () => void | Promise<void>
 }
 

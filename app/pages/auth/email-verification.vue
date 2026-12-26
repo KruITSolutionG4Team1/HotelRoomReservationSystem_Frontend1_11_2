@@ -1,6 +1,8 @@
 
 <script setup lang="ts">
 import { isValidEmail } from '~/utils/validators'
+import { isNormalizedApiError } from '~/utils/normalizeApiError'
+import { authService } from '~/services/authService'
 
 // Reuse existing authentication layout
 definePageMeta({
@@ -21,10 +23,7 @@ const token = computed(() => {
     : ''
 })
 
-// 2. Development mode
-const isDevelopment = import.meta.dev
-
-// 3. Verification states
+// 2. Verification states
 type VerificationStatus =
   | 'pending'
   | 'verifying'
@@ -36,53 +35,22 @@ type VerificationStatus =
 const verificationStatus =
   ref<VerificationStatus>('pending')
 
-// 4. Resend form state
+// 3. Resend form state
 const email = ref<string>('')
 const emailError = ref<string>('')
 
-// 5. Message states
+// 4. Message states
 const successMessage = ref<string>('')
 const errorMessage = ref<string>('')
 
-// 6. Resend loading state
+// 5. Resend loading state
 const isResending = ref<boolean>(false)
 const showResendForm = ref<boolean>(false)
 
 // Prevent outdated verification responses
 let verificationAttempt = 0
 
-// 7. Temporary Mock Verification API
-async function mockVerifyEmail(
-  verificationToken: string
-): Promise<VerificationStatus> {
-
-  if (!isDevelopment) {
-    return 'unavailable'
-  }
-
-  // Simulate API processing time
-  await new Promise(resolve => setTimeout(resolve, 1500))
-
-  // Simulate expired verification token
-  if (verificationToken === 'expired-token') {
-    return 'expired'
-  }
-
-  // Simulate API failure
-  if (verificationToken === 'error-token') {
-    throw new Error('Simulated verification error.')
-  }
-
-  // Simulate successful verification
-  if (verificationToken === 'demo-token') {
-    return 'success'
-  }
-
-  // Invalid verification token
-  return 'failed'
-}
-
-// 8. Handle email verification
+// 6. Handle email verification
 async function verifyEmail() {
 
   const attempt = ++verificationAttempt
@@ -90,12 +58,6 @@ async function verifyEmail() {
   successMessage.value = ''
   errorMessage.value = ''
   showResendForm.value = false
-
-  // Disable mock verification in production
-  if (!isDevelopment) {
-    verificationStatus.value = 'unavailable'
-    return
-  }
 
   const currentToken = token.value
 
@@ -110,26 +72,33 @@ async function verifyEmail() {
 
   try {
 
-    const response =
-      await mockVerifyEmail(currentToken)
+    await authService.verifyEmail(currentToken)
 
     // Ignore outdated responses
     if (attempt !== verificationAttempt) {
       return
     }
 
-    verificationStatus.value = response
+    verificationStatus.value = 'success'
 
-  } catch {
+  } catch (error: unknown) {
 
     if (attempt !== verificationAttempt) {
       return
     }
 
-    verificationStatus.value = 'failed'
+    const message = isNormalizedApiError(error)
+      ? error.message
+      : 'Unable to verify your email. Please try again.'
 
-    errorMessage.value =
-      'Unable to verify your email. Please try again.'
+    verificationStatus.value =
+      isNormalizedApiError(error) &&
+      error.status === 400 &&
+      message.toLowerCase().includes('expired')
+        ? 'expired'
+        : 'failed'
+
+    errorMessage.value = message
 
   }
 }
@@ -207,33 +176,7 @@ function closeResendForm() {
   errorMessage.value = ''
 }
 
-// 13. Temporary Mock Resend API
-async function mockResendVerification(
-  payload: { email: string }
-) {
-
-  if (!isDevelopment) {
-    throw new Error('Verification is unavailable.')
-  }
-
-  // Simulate API response time
-  await new Promise(resolve => setTimeout(resolve, 1500))
-
-  // Simulate API failure
-  if (
-    payload.email.toLowerCase() ===
-    'error@example.com'
-  ) {
-    throw new Error('Simulated server error.')
-  }
-
-  return {
-    message:
-      'Test resend request successful. No real verification email has been sent.'
-  }
-}
-
-// 14. Handle resend submission
+// 13. Handle resend submission
 async function handleResend() {
 
   // Prevent duplicate requests
@@ -247,31 +190,24 @@ async function handleResend() {
     return
   }
 
-  if (!isDevelopment) {
-    errorMessage.value =
-      'Email verification is currently unavailable.'
-    return
-  }
-
   // Start loading
   isResending.value = true
 
   try {
 
-    const payload = {
-      email: email.value.trim()
-    }
+    const response = await authService.resendVerification(
+      email.value.trim()
+    )
 
-    // Temporary Mock API request
-    const response =
-      await mockResendVerification(payload)
+    successMessage.value =
+      response.message ||
+      'If the account exists, a verification code has been sent.'
 
-    successMessage.value = response.message
+  } catch (error: unknown) {
 
-  } catch {
-
-    errorMessage.value =
-      'Unable to resend verification email. Please try again.'
+    errorMessage.value = isNormalizedApiError(error)
+      ? error.message
+      : 'Unable to resend verification email. Please try again.'
 
   } finally {
 
@@ -290,16 +226,6 @@ async function handleResend() {
            rounded-[10px] border border-gray-200
            bg-white p-6 min-[481px]:p-8"
   >
-
-    <!-- Development Notice -->
-    <div
-      v-if="isDevelopment"
-      class="mb-5 rounded-md border border-gray-200
-             bg-gray-50 px-3 py-2.5 text-xs
-             leading-normal text-gray-500"
-    >
-      Development mode — email verification is simulated.
-    </div>
 
     <!-- 1. Backend Unavailable State -->
     <div

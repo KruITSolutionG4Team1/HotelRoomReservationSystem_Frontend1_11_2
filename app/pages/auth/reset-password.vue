@@ -115,7 +115,7 @@ function validatePassword(): boolean {
 
   if (!isValidPassword(form.password)) {
     errors.password =
-      'Password must contain at least 8 characters.'
+      'Password must be at least 8 characters and include upper & lower case letters, a number, and a special character.'
 
     return false
   }

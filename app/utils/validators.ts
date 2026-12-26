@@ -7,7 +7,13 @@ export function isValidPhone(phone: string): boolean {
   return /^\+?[0-9]{8,15}$/.test(normalizedPhone)
 }
 
-// Password validation
+// Password validation (matches backend contract: min 8, upper, lower, number, special)
 export function isValidPassword(password: string): boolean {
-  return password.length >= 8
+  return (
+    password.length >= 8 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  )
 }

@@ -5,6 +5,8 @@ import {
   isValidPhone,
   isValidPassword
 } from '~/utils/validators'
+import { isNormalizedApiError } from '~/utils/normalizeApiError'
+import { useAuthStore } from '~/stores/authStore'
 
 definePageMeta({
   layout: 'auth'
@@ -13,6 +15,8 @@ definePageMeta({
 useHead({
   title: 'Create Account | StayZen Hotel'
 })
+
+const authStore = useAuthStore()
 
 // 1. Register Form Interface
 interface RegisterForm {
@@ -98,7 +102,7 @@ function validateField(field: keyof RegisterForm): boolean {
         errors.password = 'Password is required.'
       } else if (!isValidPassword(form.password)) {
         errors.password =
-          'Password must contain at least 8 characters.'
+          'Password must be at least 8 characters and include upper & lower case letters, a number, and a special character.'
       }
 
       break
@@ -158,25 +162,7 @@ function handleFieldInput(field: keyof RegisterForm) {
   }
 }
 
-// 9. Temporary Mock Submission
-// Remove this function when the real Backend API is ready.
-async function mockRegister() {
-
-  // Simulate API processing time
-  await new Promise(resolve => setTimeout(resolve, 1500))
-
-  // Simulate a failed request for testing
-  if (form.email.trim().toLowerCase() === 'error@example.com') {
-    throw new Error('Simulated registration failure.')
-  }
-
-  return {
-    message:
-      'Form submitted successfully in test mode. No account has been created.'
-  }
-}
-
-// 10. Handle Register Submission
+// 9. Handle Register Submission
 async function handleSubmit() {
 
   // Prevent duplicate submissions
@@ -199,24 +185,29 @@ async function handleSubmit() {
 
   try {
 
-    // Temporary mock request
-    const response = await mockRegister()
+    await authStore.register({
+      fullName: form.fullName.trim(),
+      email: form.email.trim().toLowerCase(),
+      phone: form.phone.trim(),
+      password: form.password,
+    })
 
-    // Display confirmation
-    successMessage.value = response.message
-
-    // Clear passwords after successful test submission
-    form.password = ''
-    form.confirmPassword = ''
-
-    // Reset password visibility
-    showPassword.value = false
-    showConfirmPassword.value = false
+    // Registration requires email verification before login
+    await navigateTo({
+      path: '/auth/email-verification',
+      query: { email: form.email.trim().toLowerCase() },
+    })
 
   } catch (error: unknown) {
 
-    errorMessage.value =
-      'Unable to complete the test submission. Please try again.'
+    if (isNormalizedApiError(error)) {
+      errorMessage.value = error.message
+    } else if (error instanceof Error) {
+      errorMessage.value = error.message
+    } else {
+      errorMessage.value =
+        'Unable to complete registration. Please try again.'
+    }
 
   } finally {
 
@@ -236,11 +227,6 @@ async function handleSubmit() {
       <p>
         Public registration is available for hotel guests only.
       </p>
-    </div>
-
-    <!-- Temporary Development Notice -->
-    <div class="development-notice">
-      Development mode — registration is simulated.
     </div>
 
     <!-- Success Message -->

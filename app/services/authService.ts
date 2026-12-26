@@ -1,13 +1,22 @@
 import { apiClient } from '~/services/api'
 import type { ApiResponse } from '~/types/api'
-import type { AuthResponse, LoginCredentials, RegisterData, User } from '~/types/auth'
+import type {
+  AuthResponse,
+  AuthTokens,
+  LoginCredentials,
+  RegisterData,
+  RegisterResponse,
+  ApiUser,
+} from '~/types/auth'
 
 const AUTH_ENDPOINTS = {
   login: '/auth/login',
   register: '/auth/register',
   logout: '/auth/logout',
-  me: '/auth/me',
   refresh: '/auth/refresh',
+  me: '/auth/me',
+  verifyEmail: '/auth/verify-email',
+  resendVerification: '/auth/resend-verification',
 } as const
 
 export const authService = {
@@ -19,25 +28,45 @@ export const authService = {
   },
 
   register(payload: RegisterData) {
-    return apiClient.post<ApiResponse<AuthResponse>>(AUTH_ENDPOINTS.register, payload, {
+    return apiClient.post<ApiResponse<RegisterResponse>>(AUTH_ENDPOINTS.register, payload, {
       isPublic: true,
       skipAuthHandling: true,
     })
   },
 
-  logout() {
-    return apiClient.post<ApiResponse<null>>(AUTH_ENDPOINTS.logout, undefined, {
-      skipAuthHandling: true,
-    })
+  logout(refreshToken?: string | null) {
+    return apiClient.post<ApiResponse<null>>(
+      AUTH_ENDPOINTS.logout,
+      refreshToken ? { refreshToken } : undefined,
+      { skipAuthHandling: true },
+    )
+  },
+
+  refresh(refreshToken: string) {
+    return apiClient.post<ApiResponse<AuthTokens>>(
+      AUTH_ENDPOINTS.refresh,
+      { refreshToken },
+      { isPublic: true, skipAuthHandling: true },
+    )
   },
 
   getCurrentUser() {
-    return apiClient.get<ApiResponse<User>>(AUTH_ENDPOINTS.me)
+    return apiClient.get<ApiResponse<ApiUser>>(AUTH_ENDPOINTS.me)
   },
 
-  refreshToken() {
-    return apiClient.post<ApiResponse<AuthResponse>>(AUTH_ENDPOINTS.refresh, undefined, {
-      skipAuthHandling: true,
-    })
+  verifyEmail(token: string) {
+    return apiClient.post<ApiResponse<{ message: string }>>(
+      AUTH_ENDPOINTS.verifyEmail,
+      { token },
+      { isPublic: true, skipAuthHandling: true },
+    )
+  },
+
+  resendVerification(email: string) {
+    return apiClient.post<ApiResponse<{ message: string }>>(
+      AUTH_ENDPOINTS.resendVerification,
+      { email },
+      { isPublic: true, skipAuthHandling: true },
+    )
   },
 }

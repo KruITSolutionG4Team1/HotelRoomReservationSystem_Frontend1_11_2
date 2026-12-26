@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { isNormalizedApiError } from '~/utils/normalizeApiError'
+import { homeRouteForRole } from '~/utils/navigation'
+import { useAuthStore } from '~/stores/authStore'
+
 definePageMeta({
   layout: 'auth'
 })
 
-
+const route = useRoute()
+const authStore = useAuthStore()
 
 const email = ref('')
 const password = ref('')
@@ -66,14 +71,27 @@ const handlesLogin = async () => {
   }
 
   loading.value = true
+  errorMessage.value = ''
 
   try {
-    // TODO: Connect Login API after receiving FE-03 API documentation.
+    const user = await authStore.login({
+      email: email.value.trim(),
+      password: password.value,
+    })
 
-    errorMessage.value = 'Login API is not connected yet.'
+    const redirect = typeof route.query.redirect === 'string'
+      ? route.query.redirect
+      : ''
 
-  } catch (error) {
-    errorMessage.value = 'Invalid email or password.'
+    await navigateTo(redirect || homeRouteForRole(user.role))
+  } catch (error: unknown) {
+    if (isNormalizedApiError(error)) {
+      errorMessage.value = error.message
+    } else if (error instanceof Error) {
+      errorMessage.value = error.message
+    } else {
+      errorMessage.value = 'Invalid email or password.'
+    }
   } finally {
     loading.value = false
   }
@@ -101,6 +119,16 @@ const handlesLogin = async () => {
         <p class="font-bold font-display text-2xl sm:text-4xl text-[#0d0e30]" >Welcome Back</p>
         <p class="text-[15px] text-gray-600 mt-4" >Sign in with your email and password. You will be redirected to your authorized portal.  </p>
     </div>
+
+    <!-- Login Error -->
+    <div
+      v-if="errorMessage"
+      class="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+      role="alert"
+    >
+      {{ errorMessage }}
+    </div>
+
           <form @submit.prevent = "handlesLogin">
             <div class="relative">
               <label for="email" class="block text-gray-900 text-sm font-bold mb-2">Email Address</label>
@@ -178,7 +206,13 @@ const handlesLogin = async () => {
               </div>
 
               <div class="mt-6 mb-4">
-                <button class="bg-[#12253a] text-white font-bold py-4 px-4 rounded-[7px] cursor-pointer active:scale-95 w-full hover:bg-[#0d1e30] transition duration-300">Sign In</button>
+                <button
+                  type="submit"
+                  :disabled="loading"
+                  class="bg-[#12253a] text-white font-bold py-4 px-4 rounded-[7px] cursor-pointer active:scale-95 w-full hover:bg-[#0d1e30] transition duration-300 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {{ loading ? 'Signing in...' : 'Sign In' }}
+                </button>
               </div>
           </form>
 

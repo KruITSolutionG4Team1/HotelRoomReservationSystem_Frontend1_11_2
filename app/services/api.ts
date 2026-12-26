@@ -24,7 +24,7 @@ export const useApi = (): AxiosInstance => {
   const baseURL = resolveBaseUrl(String(config.public.apiBaseUrl || ''))
   const withCredentials = Boolean(config.public.apiWithCredentials)
 
-  apiInstance = axios.create({
+  const instance = axios.create({
     baseURL,
     timeout: 15000,
     withCredentials,
@@ -34,7 +34,7 @@ export const useApi = (): AxiosInstance => {
     },
   })
 
-  apiInstance.interceptors.request.use((req) => {
+  instance.interceptors.request.use((req) => {
     if (req.skipAuth || req.isPublic) {
       delete req.headers.Authorization
       return req
@@ -48,7 +48,7 @@ export const useApi = (): AxiosInstance => {
     return req
   })
 
-  apiInstance.interceptors.response.use(
+  instance.interceptors.response.use(
     (response) => response,
     async (error) => {
       const normalized = normalizeApiError(error)
@@ -59,6 +59,22 @@ export const useApi = (): AxiosInstance => {
 
       const skipAuthHandling = error?.config?.skipAuthHandling === true
       if (normalized.status === 401 && !skipAuthHandling && import.meta.client) {
+        const config = error?.config
+
+        // Refresh the session once and retry the original request.
+        if (config && !config._retry && authSession?.refreshSession) {
+          config._retry = true
+          const refreshed = await authSession.refreshSession()
+
+          if (refreshed) {
+            const token = await authSession.getAccessToken()
+            if (token) {
+              config.headers.Authorization = `Bearer ${token}`
+            }
+            return instance.request(config)
+          }
+        }
+
         if (authSession?.onUnauthorized) {
           await authSession.onUnauthorized()
         }
@@ -68,7 +84,8 @@ export const useApi = (): AxiosInstance => {
     }
   )
 
-  return apiInstance
+  apiInstance = instance
+  return instance
 }
 
 export const apiClient = {

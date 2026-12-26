@@ -7,6 +7,7 @@ export default defineNuxtPlugin(() => {
 
   const auth: AuthTokenProvider = {
     getAccessToken: () => authStore.accessToken,
+    refreshSession: () => authStore.refreshSession(),
     onUnauthorized: async () => {
       await authStore.handleUnauthorized()
     },

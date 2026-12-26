@@ -1,12 +1,5 @@
 import { useAuthStore } from '~/stores/authStore'
-
-const ROLE_HOME: Record<string, string> = {
-  CUSTOMER: '/customer/home',
-  FRONT_DESK: '/frontdesk/dashboard',
-  HOUSEKEEPING: '/housekeeping/dashboard',
-  HOTEL_ADMIN: '/admin/dashboard',
-  SUPER_ADMIN: '/superadmin/dashboard',
-}
+import { homeRouteForRole } from '~/utils/navigation'
 
 const PATH_ROLES: Array<{ prefix: string; roles: string[] }> = [
   { prefix: '/superadmin', roles: ['SUPER_ADMIN'] },
@@ -28,7 +21,7 @@ function normalizeRole(role?: string | null): string {
 }
 
 function homeFor(role?: string | null): string {
-  return ROLE_HOME[normalizeRole(role)] ?? '/customer/home'
+  return homeRouteForRole(role)
 }
 
 function rolesForPath(path: string): string[] | undefined {
