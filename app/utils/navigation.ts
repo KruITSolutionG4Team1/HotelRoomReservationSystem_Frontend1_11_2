@@ -174,6 +174,16 @@ export const getRoleNavigation = (role: NavigationRole): RoleNavigationConfig =>
   return ROLE_NAVIGATION[role]
 }
 
+// Portal role → display label used in header user menus
+export const ROLE_LABELS: Record<string, string> = {
+  CUSTOMER: 'Guest',
+  FRONT_DESK: 'Front Desk',
+  HOUSEKEEPING: 'Housekeeping',
+  HOTEL_ADMIN: 'Hotel Admin',
+  SUPER_ADMIN: 'Super Admin',
+  STAFF: 'Staff',
+}
+
 // Portal role (as shown in auth/role guards) → navigation config key
 export const PORTAL_ROLE_NAV: Record<string, NavigationRole> = {
   CUSTOMER: 'customer',

@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import type { UserNavProfile } from '~/types/navigation'
+import { ROLE_LABELS } from '~/utils/navigation'
 
-const staffUser = useState<UserNavProfile>('front-desk-user', () => ({
-  name: 'Front Desk Staff',
-  roleLabel: 'Front Desk',
-}))
+const auth = useAuthStore()
+
+const staffUser = computed<UserNavProfile | null>(() => {
+  if (!auth.user) return null
+  return {
+    name: auth.user.fullName,
+    email: auth.user.email,
+    roleLabel: ROLE_LABELS[auth.user.role] ?? 'Front Desk',
+  }
+})
+
+async function handleLogout(): Promise<void> {
+  await auth.logout()
+  await navigateTo('/customer/home')
+}
 
 const frontDeskBadges = useState<Record<string, number>>('front-desk-badges', () => ({
   'guest-requests': 3,
@@ -22,6 +34,7 @@ const frontDeskBadges = useState<Record<string, number>>('front-desk-badges', ()
     :show-notifications="true"
     :has-unread-notifications="true"
     :badges="frontDeskBadges"
+    @logout="handleLogout"
   >
     <slot />
   </NavigationDashboardShell>

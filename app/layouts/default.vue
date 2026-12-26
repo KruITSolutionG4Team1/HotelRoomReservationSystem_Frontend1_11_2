@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { UserMenuItem, UserNavProfile } from '~/types/navigation'
-import { PORTAL_ROLE_NAV, getRoleNavigation } from '~/utils/navigation'
+import { PORTAL_ROLE_NAV, ROLE_LABELS, getRoleNavigation } from '~/utils/navigation'
 
 const route = useRoute()
 const mobileOpen = ref(false)
@@ -8,15 +8,6 @@ const auth = useAuthStore()
 
 const breadcrumbs = computed(() => route.meta.breadcrumbs ?? [])
 const isFullBleed = computed(() => Boolean(route.meta.fullBleed))
-
-const ROLE_LABELS: Record<string, string> = {
-  CUSTOMER: 'Guest',
-  FRONT_DESK: 'Front Desk',
-  HOUSEKEEPING: 'Housekeeping',
-  HOTEL_ADMIN: 'Hotel Admin',
-  SUPER_ADMIN: 'Super Admin',
-  STAFF: 'Staff',
-}
 
 const headerUser = computed<UserNavProfile | null>(() => {
   if (!auth.user) return null

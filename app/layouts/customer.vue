@@ -1,14 +1,41 @@
 <script setup lang="ts">
-import type { UserNavProfile } from '~/types/navigation'
+import type { NavigationRole, UserMenuItem, UserNavProfile } from '~/types/navigation'
+import { PORTAL_ROLE_NAV, ROLE_LABELS, getRoleNavigation } from '~/utils/navigation'
 
 const route = useRoute()
 const mobileOpen = ref(false)
+const auth = useAuthStore()
 
-const customerUser = useState<UserNavProfile>('customer-user', () => ({
-  name: 'Guest Account',
-  email: 'guest@stayzenhotel.com',
-  roleLabel: 'Verified Guest',
-}))
+// Visitors get the public menu (no account links); signed-in users get
+// Home · Rooms · My Bookings · My Profile.
+const menuRole = computed<NavigationRole>(() => (auth.user ? 'customer' : 'public'))
+
+const customerUser = computed<UserNavProfile | null>(() => {
+  if (!auth.user) return null
+  return {
+    name: auth.user.fullName,
+    email: auth.user.email,
+    roleLabel: ROLE_LABELS[auth.user.role] ?? 'Member',
+  }
+})
+
+const customerUserMenu = computed<UserMenuItem[] | undefined>(() => {
+  if (!auth.user) return undefined
+  const navRole = PORTAL_ROLE_NAV[auth.user.role] ?? 'customer'
+  return getRoleNavigation(navRole).userMenu
+})
+
+function handleUserSelect(item: UserMenuItem): void {
+  if (item.key === 'logout') return
+  mobileOpen.value = false
+  if (item.to) navigateTo(item.to)
+}
+
+async function handleLogout(): Promise<void> {
+  mobileOpen.value = false
+  await auth.logout()
+  await navigateTo('/customer/home')
+}
 
 const breadcrumbs = computed(() => route.meta.breadcrumbs ?? [])
 const isSecureCheckout = computed(() => Boolean(route.meta.secureCheckout))
@@ -21,11 +48,15 @@ const resolvedSubtitle = computed(() =>
 <template>
   <div class="flex min-h-screen flex-col bg-[#F8F7F4] text-[#2B3543]">
     <NavigationAppHeader
-      role="customer"
+      :role="menuRole"
       variant="public"
       :user="customerUser"
+      :user-menu="customerUserMenu"
+      :loading="auth.loading"
       :brand-subtitle="resolvedSubtitle"
       @toggle-mobile-menu="mobileOpen = true"
+      @user-select="handleUserSelect"
+      @logout="handleLogout"
     >
       <template v-if="isSecureCheckout" #user>
         <div
@@ -39,9 +70,12 @@ const resolvedSubtitle = computed(() =>
 
     <NavigationMobileNav
       v-model:open="mobileOpen"
-      role="customer"
+      :role="menuRole"
       :user="customerUser"
+      :user-menu="customerUserMenu"
       theme="light"
+      @user-select="handleUserSelect"
+      @logout="handleLogout"
     />
 
     <main class="flex-1">

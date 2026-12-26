@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import type { UserNavProfile } from '~/types/navigation'
+import { ROLE_LABELS } from '~/utils/navigation'
 
-const adminUser = useState<UserNavProfile>('hotel-admin-user', () => ({
-  name: 'Hotel Administrator',
-  roleLabel: 'Hotel Admin',
-}))
+const auth = useAuthStore()
+
+const adminUser = computed<UserNavProfile | null>(() => {
+  if (!auth.user) return null
+  return {
+    name: auth.user.fullName,
+    email: auth.user.email,
+    roleLabel: ROLE_LABELS[auth.user.role] ?? 'Hotel Admin',
+  }
+})
+
+async function handleLogout(): Promise<void> {
+  await auth.logout()
+  await navigateTo('/customer/home')
+}
 
 const adminBadges = useState<Record<string, number>>('hotel-admin-badges', () => ({
   'refund-requests': 2,
@@ -22,6 +34,7 @@ const adminBadges = useState<Record<string, number>>('hotel-admin-badges', () =>
     :show-notifications="true"
     :has-unread-notifications="true"
     :badges="adminBadges"
+    @logout="handleLogout"
   >
     <slot />
   </NavigationDashboardShell>

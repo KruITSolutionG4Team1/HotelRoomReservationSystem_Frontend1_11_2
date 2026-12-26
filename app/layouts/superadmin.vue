@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import type { UserNavProfile } from '~/types/navigation'
+import { ROLE_LABELS } from '~/utils/navigation'
 
-const superAdminUser = useState<UserNavProfile>('super-admin-user', () => ({
-  name: 'System Owner',
-  roleLabel: 'Super Admin',
-}))
+const auth = useAuthStore()
+
+const superAdminUser = computed<UserNavProfile | null>(() => {
+  if (!auth.user) return null
+  return {
+    name: auth.user.fullName,
+    email: auth.user.email,
+    roleLabel: ROLE_LABELS[auth.user.role] ?? 'Super Admin',
+  }
+})
+
+async function handleLogout(): Promise<void> {
+  await auth.logout()
+  await navigateTo('/customer/home')
+}
 </script>
 
 <template>
@@ -17,6 +29,7 @@ const superAdminUser = useState<UserNavProfile>('super-admin-user', () => ({
     :show-notifications="false"
     top-badge="System Level"
     top-badge-variant="gold"
+    @logout="handleLogout"
   >
     <slot />
   </NavigationDashboardShell>
