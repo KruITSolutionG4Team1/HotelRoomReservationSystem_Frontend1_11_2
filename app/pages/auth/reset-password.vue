@@ -1,6 +1,8 @@
 
 <script setup lang="ts">
 import { isValidPassword } from '~/utils/validators'
+import { isNormalizedApiError } from '~/utils/normalizeApiError'
+import { authService } from '~/services/authService'
 
 // Reuse existing authentication layout
 definePageMeta({
@@ -48,38 +50,19 @@ const isSubmitting = ref(false)
 const isSuccess = ref(false)
 const errorMessage = ref('')
 
-// 7. Development Mode
-const isDevelopment = import.meta.dev
-
-// 8. Token States
+// 7. Token States
 type TokenStatus =
   | 'valid'
   | 'invalid'
   | 'expired'
   | 'unavailable'
 
-// Temporary mock token validation
-// Real token verification must be handled by Backend
+// The token can only be verified by the backend on submission
+// (POST /auth/reset-password returns 400 for invalid/expired/used tokens).
 const tokenStatus = ref<TokenStatus>('unavailable')
 
 function checkToken() {
-
-  if (!isDevelopment) {
-    tokenStatus.value = 'unavailable'
-    return
-  }
-
-  if (token.value === 'expired-token') {
-    tokenStatus.value = 'expired'
-    return
-  }
-
-  if (token.value === 'demo-token') {
-    tokenStatus.value = 'valid'
-    return
-  }
-
-  tokenStatus.value = 'invalid'
+  tokenStatus.value = token.value ? 'valid' : 'invalid'
 }
 
 // Check the reset token when opening the page
@@ -181,60 +164,7 @@ function handleConfirmPasswordInput() {
   }
 }
 
-// 14. API Payload Interface
-interface ResetPasswordPayload {
-  token: string
-  password: string
-  password_confirmation: string
-}
-
-// 15. Temporary Mock API
-// Remove when the real Backend API is ready.
-async function mockResetPassword(
-  payload: ResetPasswordPayload
-) {
-
-  // Mock requests must never be used in production
-  if (!isDevelopment) {
-    throw new Error('Password recovery is unavailable.')
-  }
-
-  // Simulate API processing time
-  await new Promise(resolve => setTimeout(resolve, 1500))
-
-  // Simulate expired token
-  if (payload.token === 'expired-token') {
-    return {
-      status: 'expired' as const
-    }
-  }
-
-  // Simulate invalid token
-  if (payload.token !== 'demo-token') {
-    return {
-      status: 'invalid' as const
-    }
-  }
-
-  // Simulate API failure
-  if (payload.password === 'Error@123') {
-    throw new Error('Simulated server error.')
-  }
-
-  // Simulate expiration during submission
-  if (payload.password === 'Expired@123') {
-    return {
-      status: 'expired' as const
-    }
-  }
-
-  // Simulate successful password reset
-  return {
-    status: 'success' as const
-  }
-}
-
-// 16. Form Submission
+// 14. Form Submission
 async function handleSubmit() {
 
   // Prevent duplicate submissions
@@ -259,30 +189,13 @@ async function handleSubmit() {
 
   try {
 
-    // Prepare request payload
-    const payload: ResetPasswordPayload = {
-      token: submittedToken,
-      password: form.password,
-      password_confirmation: form.confirmPassword
-    }
-
-    // Temporary Mock API request
-    const response = await mockResetPassword(payload)
+    await authService.resetPassword(
+      submittedToken,
+      form.password
+    )
 
     // Ignore results if the reset link has changed
     if (submittedToken !== token.value) {
-      return
-    }
-
-    // Handle invalid token
-    if (response.status === 'invalid') {
-      tokenStatus.value = 'invalid'
-      return
-    }
-
-    // Handle expired token
-    if (response.status === 'expired') {
-      tokenStatus.value = 'expired'
       return
     }
 
@@ -291,10 +204,26 @@ async function handleSubmit() {
 
   } catch (error: unknown) {
 
-    if (submittedToken === token.value) {
-      errorMessage.value =
-        'Unable to reset your password. Please try again.'
+    if (submittedToken !== token.value) {
+      return
     }
+
+    // 400 — token is invalid, expired, or already used
+    if (
+      isNormalizedApiError(error) &&
+      error.status === 400
+    ) {
+      const message = error.message.toLowerCase()
+      tokenStatus.value = message.includes('expired')
+        ? 'expired'
+        : 'invalid'
+      errorMessage.value = error.message
+      return
+    }
+
+    errorMessage.value = isNormalizedApiError(error)
+      ? error.message
+      : 'Unable to reset your password. Please try again.'
 
   } finally {
 
@@ -505,15 +434,6 @@ async function handleSubmit() {
           your StayZen Hotel account.
         </p>
 
-      </div>
-
-      <!-- Temporary Development Notice -->
-      <div
-        v-if="isDevelopment"
-        class="mb-4 rounded-md border border-gray-200
-               bg-gray-50 px-3 py-2.5 text-xs text-gray-500"
-      >
-        Development mode — password reset is simulated.
       </div>
 
       <!-- API Error Message -->

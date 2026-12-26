@@ -17,6 +17,8 @@ const AUTH_ENDPOINTS = {
   me: '/auth/me',
   verifyEmail: '/auth/verify-email',
   resendVerification: '/auth/resend-verification',
+  forgotPassword: '/auth/forgot-password',
+  resetPassword: '/auth/reset-password',
 } as const
 
 export const authService = {
@@ -66,6 +68,22 @@ export const authService = {
     return apiClient.post<ApiResponse<{ message: string }>>(
       AUTH_ENDPOINTS.resendVerification,
       { email },
+      { isPublic: true, skipAuthHandling: true },
+    )
+  },
+
+  forgotPassword(email: string) {
+    return apiClient.post<ApiResponse<{ message: string }>>(
+      AUTH_ENDPOINTS.forgotPassword,
+      { email },
+      { isPublic: true, skipAuthHandling: true },
+    )
+  },
+
+  resetPassword(token: string, newPassword: string) {
+    return apiClient.post<ApiResponse<{ message: string }>>(
+      AUTH_ENDPOINTS.resetPassword,
+      { token, newPassword },
       { isPublic: true, skipAuthHandling: true },
     )
   },

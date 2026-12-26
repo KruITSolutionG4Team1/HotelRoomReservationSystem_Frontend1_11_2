@@ -1,6 +1,8 @@
 
 <script setup lang="ts">
 import { isValidEmail } from '~/utils/validators'
+import { isNormalizedApiError } from '~/utils/normalizeApiError'
+import { authService } from '~/services/authService'
 
 // Reuse existing authentication layout
 definePageMeta({
@@ -54,26 +56,7 @@ function handleEmailInput() {
   }
 }
 
-// 6. Temporary Mock API
-// Remove when the real Backend API is ready.
-async function mockForgotPassword(payload: { email: string }) {
-
-  // Simulate API processing time
-  await new Promise(resolve => setTimeout(resolve, 1500))
-
-  // Simulate API failure for testing
-  if (payload.email.toLowerCase() === 'error@example.com') {
-    throw new Error('Simulated server error.')
-  }
-
-  // Simulate successful response
-  return {
-    message:
-      'Test request successful. No real password reset email has been sent.'
-  }
-}
-
-// 7. Form Submission
+// 6. Form Submission
 async function handleSubmit() {
 
   // Prevent duplicate submissions
@@ -94,22 +77,20 @@ async function handleSubmit() {
 
   try {
 
-    // Prepare request payload
-    const payload = {
-      email: email.value.trim()
-    }
+    const response = await authService.forgotPassword(
+      email.value.trim()
+    )
 
-    // Temporary Mock API request
-    const response = await mockForgotPassword(payload)
-
-    // Display success message
-    successMessage.value = response.message
+    // Generic success — backend does not reveal whether the account exists
+    successMessage.value =
+      response.message ||
+      'If the account exists, password reset instructions have been sent.'
 
   } catch (error: unknown) {
 
-    // Display failure message
-    errorMessage.value =
-      'Unable to process your request. Please try again.'
+    errorMessage.value = isNormalizedApiError(error)
+      ? error.message
+      : 'Unable to process your request. Please try again.'
 
   } finally {
 
@@ -199,24 +180,6 @@ async function handleSubmit() {
         to receive password recovery instructions.
       </p>
 
-    </div>
-
-    <!-- Temporary Development Notice -->
-    <div
-      class="
-        mb-4
-        rounded-md
-        border
-        border-gray-200
-        bg-gray-50
-        px-3
-        py-2.5
-        text-xs
-        leading-normal
-        text-gray-500
-      "
-    >
-      Development mode — password recovery is simulated.
     </div>
 
     <!-- Success Message -->
