@@ -6,9 +6,9 @@ import { isNormalizedApiError } from '~/utils/normalizeApiError'
 definePageMeta({
   layout: 'admin',
   requiresAuth: true,
-  roles: ['HOTEL_ADMIN'],
-  title: 'Hotel Settings',
-  subtitle: 'Admin / Hotel Information & Policies',
+  roles: ['HOTEL_ADMIN', 'SUPER_ADMIN'],
+  pageTitle: 'Hotel Settings',
+  pageSubtitle: 'Admin / Hotel Information & Policies',
 })
 
 const loading = ref(false)
@@ -521,7 +521,7 @@ onMounted(() => {
 
     <!-- Confirmation Dialog -->
     <CommonConfirmDialog
-      :open="confirmOpen"
+      v-model="confirmOpen"
       title="Update Hotel Settings"
       message="Save these changes to the property profile and policies? Updates will apply across the hotel system."
       @confirm="confirmSave"

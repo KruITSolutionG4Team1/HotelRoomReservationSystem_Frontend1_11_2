@@ -6,9 +6,9 @@ import { isNormalizedApiError } from '~/utils/normalizeApiError'
 definePageMeta({
   layout: 'admin',
   requiresAuth: true,
-  roles: ['HOTEL_ADMIN'],
-  title: 'Admin Dashboard',
-  subtitle: 'Admin / Overview',
+  roles: ['HOTEL_ADMIN', 'SUPER_ADMIN'],
+  pageTitle: 'Admin Dashboard',
+  pageSubtitle: 'Admin / Overview',
 })
 
 const loading = ref(false)

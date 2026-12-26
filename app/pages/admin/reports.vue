@@ -10,9 +10,9 @@ import { isNormalizedApiError } from '~/utils/normalizeApiError'
 definePageMeta({
   layout: 'admin',
   requiresAuth: true,
-  roles: ['HOTEL_ADMIN'],
-  title: 'Reports & Analytics',
-  subtitle: 'Admin / Reports',
+  roles: ['HOTEL_ADMIN', 'SUPER_ADMIN'],
+  pageTitle: 'Reports & Analytics',
+  pageSubtitle: 'Admin / Reports',
 })
 
 const reportTabs: Array<{ value: AdminReportType; label: string }> = [
