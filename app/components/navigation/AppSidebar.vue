@@ -89,21 +89,21 @@ const toggleCollapse = (): void => {
   >
     <div
       :class="[
-        'flex h-16 shrink-0 items-center border-b px-4',
+        'flex h-16 shrink-0 items-start border-b px-1',
         props.collapsed ? 'justify-center' : 'justify-between gap-2',
         isDark ? 'border-white/10' : 'border-[#E2E6EC]',
       ]"
     >
       <NuxtLink
         :to="resolvedHomeRoute"
-        class="flex min-w-0 items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+        class="flex min-w-0 items-center gap-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
       >
         <img
-          :src="props.logoSrc"
+          src="/images/logo-no-bg.png"
           alt="StayZen HOTEL Logo"
           :class="[
-            'h-8 w-8 shrink-0 rounded-lg object-contain p-1',
-            isDark ? 'bg-[#E5D3B3]' : 'bg-[#2B3543]',
+            'h-[60px] w-[60px] shrink-0 rounded-lg object-contain',
+            isDark ? 'bg-[#00000000]' : 'bg-[#2B3543]',
           ]"
         />
         <div v-if="!props.collapsed" class="min-w-0 leading-tight">
