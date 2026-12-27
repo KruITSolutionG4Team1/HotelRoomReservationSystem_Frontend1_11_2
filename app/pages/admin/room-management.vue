@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { roomAdminService } from '~/services/admin/roomAdminService'
 import { normalizeApiError } from '~/utils/normalizeApiError'
-import type { PhysicalRoom } from '~/types/admin'
+import type { AdminPhysicalRoom as PhysicalRoom } from '~/types/admin'
 
 definePageMeta({
   layout: 'admin',
-  middleware: ['auth', 'role'],
   roles: ['HOTEL_ADMIN'],
 })
 
-const toast = useNotificationStore()
+const toast = useToast()
 
 const rooms = ref<PhysicalRoom[]>([])
 const loading = ref(true)
@@ -130,7 +129,7 @@ onMounted(fetchRooms)
       </div>
     </div>
 
-    <ApiErrorState v-if="error" :message="error" @retry="fetchRooms" />
+    <CommonApiError v-if="error" :error="error" retryable @retry="fetchRooms" />
 
     <div v-else-if="loading" class="py-16 text-center text-sm text-[#34495E]">
       Loading physical room inventory...

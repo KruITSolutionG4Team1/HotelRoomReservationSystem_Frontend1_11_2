@@ -5,11 +5,10 @@ import type { RoomType } from '~/types/admin'
 
 definePageMeta({
   layout: 'admin',
-  middleware: ['auth', 'role'],
   roles: ['HOTEL_ADMIN'],
 })
 
-const toast = useNotificationStore()
+const toast = useToast()
 
 const roomTypes = ref<RoomType[]>([])
 const loading = ref(true)
@@ -149,7 +148,7 @@ onMounted(fetchRoomTypes)
       </button>
     </div>
 
-    <ApiErrorState v-if="error" :message="error" @retry="fetchRoomTypes" />
+    <CommonApiError v-if="error" :error="error" retryable @retry="fetchRoomTypes" />
 
     <div v-else-if="loading" class="py-16 text-center text-sm text-[#34495E]">
       Loading room types...

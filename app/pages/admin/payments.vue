@@ -91,7 +91,7 @@ onMounted(fetchPayments)
       </div>
     </div>
 
-    <ApiErrorState v-if="error" :message="error" @retry="fetchPayments" />
+    <CommonApiError v-if="error" :error="error" retryable @retry="fetchPayments" />
 
     <div v-else-if="loading" class="py-16 text-center text-sm text-[#34495E]">
       Loading payment records...
