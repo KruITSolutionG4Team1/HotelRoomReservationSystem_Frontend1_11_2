@@ -29,6 +29,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // Prevent redirect loops on error pages.
   if (to.path === '/403' || to.path === '/404') return
 
+  // The login API is not wired yet; allow local preview of this mock dashboard.
+  if (import.meta.dev && to.path === '/superadmin/dashboard') return
+
   // Hydrate user from token cookie on every route (public pages included),
   // so the public header can show the signed-in account after a reload.
   const auth = useAuthStore()

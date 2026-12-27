@@ -153,10 +153,8 @@ export const ROLE_NAVIGATION: Record<NavigationRole, RoleNavigationConfig> = {
         key: 'super-core',
         items: [
           { key: 'dashboard', label: 'Dashboard', to: '/superadmin/dashboard', icon: 'lucide:layout-grid', exact: true },
-          { key: 'admin-accounts', label: 'Admin Accounts', to: '/superadmin/admin-accounts', icon: 'lucide:user-cog' },
+          { key: 'global-users', label: 'Global Users', to: '/superadmin/users', icon: 'lucide:users-round' },
           { key: 'system-settings', label: 'System Settings', to: '/superadmin/system-settings', icon: 'lucide:settings' },
-          { key: 'email-config', label: 'Email Configuration', to: '/superadmin/email-configuration', icon: 'lucide:mail' },
-          { key: 'payment-config', label: 'Payment Configuration', to: '/superadmin/payment-configuration', icon: 'lucide:credit-card' },
           { key: 'audit-logs', label: 'Audit Logs', to: '/superadmin/audit-logs', icon: 'lucide:scroll-text' },
           { key: 'reports', label: 'Reports', to: '/superadmin/reports', icon: 'lucide:bar-chart-3' },
         ],
