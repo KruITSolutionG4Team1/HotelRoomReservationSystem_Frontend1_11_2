@@ -1,130 +1,57 @@
 
 <script setup lang="ts">
+import { superAdminPreviewService } from '~/services/superAdminPreviewService'
+
 definePageMeta({
   layout: 'superadmin',
-  public: true,
+  
 })
 
-// Mock statistics - replace with API data later
+const dashboard = await superAdminPreviewService.getDashboard()
+
 const stats = [
   {
     title: 'Total User Accounts',
-    value: '1,250',
+    value: dashboard.totalUsers.toLocaleString(),
     description: 'All registered users',
     icon: 'lucide:users',
     color: 'blue',
   },
   {
     title: 'Super Admins',
-    value: '12',
+    value: String(dashboard.roleDistribution.find(({ name }) => name === 'Super Admin')?.count ?? 0),
     description: 'System administrators',
     icon: 'lucide:shield-check',
     color: 'purple',
   },
   {
     title: 'System Activities',
-    value: '86',
+    value: dashboard.systemActivityCount.toLocaleString(),
     description: 'Activities in the last 7 days',
     icon: 'lucide:activity',
     color: 'green',
   },
   {
     title: 'Admin Activities',
-    value: '24',
+    value: dashboard.adminActivityCount.toLocaleString(),
     description: 'Administrative actions this week',
     icon: 'lucide:clipboard-list',
     color: 'orange',
   },
 ]
 
-const userRoles = [
-  { name: 'Customer', count: 1125, percentage: 90, color: 'bg-blue-500' },
-  { name: 'Hotel Admin', count: 38, percentage: 3, color: 'bg-amber-500' },
-  { name: 'Front Desk', count: 50, percentage: 4, color: 'bg-emerald-500' },
-  { name: 'Housekeeping', count: 25, percentage: 2, color: 'bg-purple-500' },
-  { name: 'Super Admin', count: 12, percentage: 1, color: 'bg-rose-500' },
-]
-
-const systemActivities = [
-  {
-    actor: 'System',
-    action: 'User account registered',
-    target: 'New customer account',
-    time: '10 minutes ago',
-    status: 'Completed',
-  },
-  {
-    actor: 'System',
-    action: 'Account verification',
-    target: 'Customer account',
-    time: '35 minutes ago',
-    status: 'Completed',
-  },
-  {
-    actor: 'System',
-    action: 'System notification sent',
-    target: 'All users',
-    time: '1 hour ago',
-    status: 'Completed',
-  },
-]
-
-const adminActivities = [
-  {
-    actor: 'Super Admin',
-    action: 'Updated system settings',
-    target: 'Global configuration',
-    time: '20 minutes ago',
-  },
-  {
-    actor: 'Super Admin',
-    action: 'Reviewed admin account',
-    target: 'Hotel Admin account',
-    time: '2 hours ago',
-  },
-  {
-    actor: 'Super Admin',
-    action: 'Viewed audit logs',
-    target: 'System activity records',
-    time: 'Yesterday',
-  },
-]
+const userRoles = dashboard.roleDistribution
+const systemActivities = dashboard.systemActivities
+const adminActivities = dashboard.adminActivities
 </script>
 
 <template>
   <main class="min-h-screen space-y-6 bg-[#f5f6f8] p-4 sm:p-6 lg:p-8">
 
-    <!-- Dashboard Header -->
-    <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-widest text-[#b08b52]">
-          System Administration
-        </p>
-
-        <h1 class="mt-2 text-2xl font-bold text-[#172b43] sm:text-3xl">
-          Super Admin Dashboard
-        </h1>
-
-        <p class="mt-2 text-sm text-gray-500">
-          Monitor your system, users and administrative activities.
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5">
-        <Icon name="lucide:calendar-days" class="h-4 w-4 text-gray-500" />
-        <span class="text-sm text-gray-600">Last 7 days</span>
-      </div>
-    </header>
 
     <!-- Statistics Cards -->
     <section>
       <div class="mb-4">
-        <h2 class="text-lg font-semibold text-[#172b43]">
-          System Overview
-        </h2>
-        <p class="mt-1 text-sm text-gray-500">
-          Overview of global system information.
-        </p>
       </div>
 
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -208,7 +135,7 @@ const adminActivities = [
               Total Accounts
             </span>
             <span class="text-lg font-bold text-[#172b43]">
-              1,250
+              {{ dashboard.totalUsers.toLocaleString() }}
             </span>
           </div>
         </div>
@@ -240,7 +167,9 @@ const adminActivities = [
               </p>
             </div>
 
-            <span class="text-2xl font-bold text-[#172b43]">86</span>
+            <span class="text-2xl font-bold text-[#172b43]">
+              {{ dashboard.systemActivityCount.toLocaleString() }}
+            </span>
           </div>
 
           <div class="flex items-center gap-4 rounded-lg bg-amber-50 p-4">
@@ -257,7 +186,9 @@ const adminActivities = [
               </p>
             </div>
 
-            <span class="text-2xl font-bold text-[#172b43]">24</span>
+            <span class="text-2xl font-bold text-[#172b43]">
+              {{ dashboard.adminActivityCount.toLocaleString() }}
+            </span>
           </div>
         </div>
 
