@@ -171,16 +171,3 @@ export interface MockBookingCreationResult {
   bookingReference: string
   isMock: true
 }
-// =========================================
-// Customer Room Selection
-// =========================================
-
-export interface CustomerRoomSelection {
-  roomId: string
-  roomTypeId: string
-  checkIn: string
-  checkOut: string
-  adults: number
-  children: number
-  rooms: number
-}

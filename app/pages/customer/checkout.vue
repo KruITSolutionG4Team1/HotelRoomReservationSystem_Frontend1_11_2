@@ -19,8 +19,7 @@ import type {
   GuestInformationErrors,
   CustomerBookingDraft,
   MockBookingScenario,
-  MockBookingCreationResult,
-  CustomerRoomSelection
+  MockBookingCreationResult
 } from '~/types/booking'
 
 // =========================================
@@ -196,31 +195,14 @@ const selectedRoom = computed<BookingRoomInfo>(() => {
 // Temporary Reservation Mock Data
 // =========================================
 
-const reservation = computed<CheckoutReservationDetails>(() => {
-  const selection = customerRoomSelection.value
-
-  // Use incoming reservation data.
-  if (selection) {
-    return {
-      checkInDate: selection.checkIn,
-      checkOutDate: selection.checkOut,
-      adults: selection.adults,
-      children: selection.children,
-      roomsCount: selection.rooms,
-      nights: selectedNights.value
-    }
-  }
-
-  // Temporary mock data for preview only.
-  return {
-    checkInDate: '2027-01-05',
-    checkOutDate: '2027-01-08',
-    adults: 2,
-    children: 0,
-    roomsCount: 1,
-    nights: 3
-  }
-})
+const reservation: CheckoutReservationDetails = {
+  checkInDate: '2027-01-05',
+  checkOutDate: '2027-01-08',
+  adults: 2,
+  children: 0,
+  roomsCount: 1,
+  nights: 3
+}
 
 // =========================================
 // Temporary Price Mock Data
@@ -495,6 +477,28 @@ const canConfirmReservation = computed(() => {
     !isSubmitting.value
   )
 })
+// =========================================
+// Prepare Customer Booking Draft
+// =========================================
+
+const buildBookingDraft = (): CustomerBookingDraft => {
+  return {
+    roomTypeId: selectedRoom.roomTypeId,
+    checkInDate: reservation.checkInDate,
+    checkOutDate: reservation.checkOutDate,
+    adults: reservation.adults,
+    children: reservation.children,
+    roomQuantity: reservation.roomsCount,
+
+    guest: {
+      fullName: guest.value.fullName.trim(),
+      email: guest.value.email.trim(),
+      phone: guest.value.phone?.trim() || undefined,
+      specialRequests:
+        guest.value.specialRequests?.trim() || undefined
+    }
+  }
+}
 
 // =========================================
 // Prepare Customer Booking Draft
