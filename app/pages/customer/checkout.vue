@@ -13,7 +13,14 @@ import BookingResult from '~/components/booking/bookingResult.vue'
 import type {
   BookingRoomInfo,
   BookingPriceBreakdown,
-  BookingGuestInfo
+  BookingGuestInfo,
+  CheckoutStep,
+  CheckoutReservationDetails,
+  BookingSubmissionStatus,
+  GuestInformationErrors,
+  CustomerBookingDraft,
+  MockBookingScenario,
+  MockBookingCreationResult
 } from '~/types/booking'
 
 // =========================================
@@ -59,7 +66,7 @@ const selectedRoom: BookingRoomInfo = {
 // Temporary Reservation Mock Data
 // =========================================
 
-const reservation = {
+const reservation: CheckoutReservationDetails = {
   checkInDate: '2027-01-05',
   checkOutDate: '2027-01-08',
   adults: 2,
@@ -97,7 +104,7 @@ const hotelPolicies: string[] = [
 // Checkout Step State
 // =========================================
 
-type CheckoutStep = 'details' | 'review' | 'result'
+
 
 const currentStep = ref<CheckoutStep>('details')
 
@@ -124,25 +131,15 @@ const guest = ref<BookingGuestInfo>({
   specialRequests: ''
 })
 
-type GuestErrors = Partial<
-  Record<keyof BookingGuestInfo, string>
->
-
-const guestErrors = ref<GuestErrors>({})
+const guestErrors = ref<GuestInformationErrors>({})
 const hasAttemptedReview = ref(false)
 
 // =========================================
 // Booking Submission State
 // =========================================
 
-type SubmissionStatus =
-  | 'idle'
-  | 'loading'
-  | 'success'
-  | 'error'
-
 const submissionStatus =
-  ref<SubmissionStatus>('idle')
+  ref<BookingSubmissionStatus>('idle')
 
 const isSubmitting = ref(false)
 
@@ -156,7 +153,7 @@ const bookingError = ref('')
 // Change to 'error' when testing failure.
 // This must be removed during API integration.
 
-const mockScenario = ref<'success' | 'error'>('success')
+const mockScenario = ref<MockBookingScenario>('success')
 
 // =========================================
 // Dynamic Page Heading
@@ -193,7 +190,7 @@ const pageDescription = computed(() => {
 // =========================================
 
 const validateGuestInformation = (): boolean => {
-  const errors: GuestErrors = {}
+ const errors: GuestInformationErrors = {}
 
   // Full Name
   if (!guest.value.fullName.trim()) {
@@ -327,36 +324,61 @@ const canConfirmReservation = computed(() => {
     !isSubmitting.value
   )
 })
+// =========================================
+// Prepare Customer Booking Draft
+// =========================================
+
+const buildBookingDraft = (): CustomerBookingDraft => {
+  return {
+    roomTypeId: selectedRoom.roomTypeId,
+    checkInDate: reservation.checkInDate,
+    checkOutDate: reservation.checkOutDate,
+    adults: reservation.adults,
+    children: reservation.children,
+    roomQuantity: reservation.roomsCount,
+
+    guest: {
+      fullName: guest.value.fullName.trim(),
+      email: guest.value.email.trim(),
+      phone: guest.value.phone?.trim() || undefined,
+      specialRequests:
+        guest.value.specialRequests?.trim() || undefined
+    }
+  }
+}
 
 // =========================================
 // Temporary Mock Booking Submission
 // =========================================
 
-const createMockBooking = async (): Promise<{
-  bookingReference: string
-}> => {
+const createMockBooking = async (
+  draft: CustomerBookingDraft
+): Promise<MockBookingCreationResult> => {
+
   const scenario = mockScenario.value
 
-  // Simulate a network request.
+  // Simulate a network request
   await new Promise<void>((resolve) => {
     setTimeout(resolve, 1500)
   })
 
-  // Simulate a confirmed request failure.
   if (scenario === 'error') {
     throw new Error(
       'The simulated booking request failed. Please try again.'
     )
   }
 
-  // Generate a temporary demo reference.
-  // A real booking reference must come from the backend.
+  // Basic mock data check
+  if (!draft.roomTypeId) {
+    throw new Error('Room type is required.')
+  }
 
   const reference =
     `DEMO-STZ-${Date.now().toString(36).toUpperCase()}`
 
   return {
-    bookingReference: reference
+    bookingReference: reference,
+    isMock: true
   }
 }
 
@@ -412,7 +434,8 @@ const submitReservation = async () => {
 
     // Temporary mock request.
     // Replace with the approved booking service later.
-    const result = await createMockBooking()
+    const bookingDraft = buildBookingDraft()
+    const result = await createMockBooking(bookingDraft)
 
     bookingReference.value =
       result.bookingReference
