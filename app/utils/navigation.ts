@@ -97,7 +97,8 @@ export const ROLE_NAVIGATION: Record<NavigationRole, RoleNavigationConfig> = {
         items: [
           { key: 'dashboard', label: 'Dashboard', to: '/housekeeping/dashboard', icon: 'lucide:layout-grid', exact: true },
           { key: 'rooms', label: 'Room Status', to: '/housekeeping/room-status', icon: 'lucide:bed-double' },
-          { key: 'tasks', label: 'Cleaning Tasks', to: '/housekeeping/cleaning-tasks', icon: 'lucide:columns-3', badge: 'P2', badgeVariant: 'gold' },
+          { key: 'tasks', label: 'Cleaning Tasks', to: '/housekeeping/cleaning-tasks', icon: 'lucide:columns-3' },
+          { key: 'problems', label: 'Room Problems', to: '/housekeeping/report-problem', icon: 'lucide:triangle-alert' },
           { key: 'completed', label: 'Completed Tasks', to: '/housekeeping/completed-tasks', icon: 'lucide:check-square' },
         ],
       },
