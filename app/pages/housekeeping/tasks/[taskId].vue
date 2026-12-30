@@ -6,7 +6,6 @@ definePageMeta({
   layout: 'housekeeping',
   pageTitle: 'Task Details',
   pageSubtitle: 'Task execution and room information',
-  public : true
 })
 
 const route = useRoute()
