@@ -20,7 +20,8 @@ import type {
   GuestInformationErrors,
   CustomerBookingDraft,
   MockBookingScenario,
-  MockBookingCreationResult
+  MockBookingCreationResult,
+  CustomerRoomSelection
 } from '~/types/booking'
 
 // =========================================
@@ -44,51 +45,229 @@ definePageMeta({
 useHead({
   title: 'Checkout | StayZen Hotel'
 })
+const route = useRoute()
+
+const getQueryValue = (value: unknown): string => {
+  return typeof value === 'string' ? value : ''
+}
+
+const incomingRoomSelection = computed(() => ({
+  roomId: getQueryValue(route.query.roomId),
+  roomTypeId: getQueryValue(route.query.roomTypeId),
+  checkIn: getQueryValue(route.query.checkIn),
+  checkOut: getQueryValue(route.query.checkOut),
+  guests: getQueryValue(route.query.guests),
+  adults: getQueryValue(route.query.adults),
+  children: getQueryValue(route.query.children),
+  rooms: getQueryValue(route.query.rooms)
+}))
+const parseReservationDate = (value: string): number | null => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null
+  }
+
+  const date = new Date(`${value}T00:00:00Z`)
+
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return null
+  }
+
+  return date.getTime()
+}
+
+  const customerRoomSelection = computed<CustomerRoomSelection | null>(() => {
+  const selection = incomingRoomSelection.value
+
+  if (
+    !selection.roomId ||
+    !selection.roomTypeId ||
+    !selection.checkIn ||
+    !selection.checkOut ||
+    !selection.adults ||
+    !selection.children ||
+    !selection.rooms
+  ) {
+    return null
+  }
+
+  const adults = Number(selection.adults)
+  const children = Number(selection.children)
+  const rooms = Number(selection.rooms)
+  const checkInDate = parseReservationDate(selection.checkIn)
+  const checkOutDate = parseReservationDate(selection.checkOut)
+
+if (
+  checkInDate === null ||
+  checkOutDate === null ||
+  checkOutDate <= checkInDate
+) {
+  return null
+}
+
+  if (
+    !Number.isSafeInteger(adults) ||
+    !Number.isSafeInteger(children) ||
+    !Number.isSafeInteger(rooms) ||
+    adults < 1 ||
+    children < 0 ||
+    rooms < 1
+  ) {
+    return null
+  }
+
+  return {
+    roomId: selection.roomId,
+    roomTypeId: selection.roomTypeId,
+    checkIn: selection.checkIn,
+    checkOut: selection.checkOut,
+    adults,
+    children,
+    rooms
+  }
+})
+// =========================================
+// Calculate Number of Nights
+// =========================================
+
+const selectedNights = computed<number>(() => {
+  const selection = customerRoomSelection.value
+
+  if (!selection) {
+    return 0
+  }
+
+  const checkIn = parseReservationDate(selection.checkIn)
+  const checkOut = parseReservationDate(selection.checkOut)
+
+  if (checkIn === null || checkOut === null) {
+    return 0
+  }
+
+  return (checkOut - checkIn) / (1000 * 60 * 60 * 24)
+})
+// =========================================
+// Checkout Selection State
+// =========================================
+
+const hasIncomingSelection = computed(() => {
+  return [
+    'roomId',
+    'roomTypeId',
+    'checkIn',
+    'checkOut',
+    'guests',
+    'adults',
+    'children',
+    'rooms'
+  ].some(key => key in route.query)
+})
+
+const hasValidSelection = computed(() => {
+  return customerRoomSelection.value !== null
+})
+
+const hasSelectionError = computed(() => {
+  return hasIncomingSelection.value && !hasValidSelection.value
+})
 
 // =========================================
 // Temporary Selected Room Mock Data
 // =========================================
 
-const selectedRoom: BookingRoomInfo = {
-  roomId: 'ROOM-001',
-  roomTypeId: 'TYPE-001',
-  roomName: 'Deluxe King Suite',
-  bedConfiguration: 'King Bed',
-  maxGuests: 2,
-  amenities: [
-    'Free Wi-Fi',
-    'Air Conditioning',
-    'Garden View'
-  ]
-}
+const selectedRoom = computed<BookingRoomInfo>(() => {
+  const selection = customerRoomSelection.value
+
+  if (selection) {
+    return {
+      roomId: selection.roomId,
+      roomTypeId: selection.roomTypeId,
+      roomName: 'Selected Room'
+    }
+  }
+
+  // Mock room for preview only.
+  return {
+    roomId: 'ROOM-001',
+    roomTypeId: 'TYPE-001',
+    roomName: 'Deluxe King Suite',
+    bedConfiguration: 'King Bed',
+    maxGuests: 2,
+    amenities: [
+      'Free Wi-Fi',
+      'Air Conditioning',
+      'Garden View'
+    ]
+  }
+})
 
 // =========================================
 // Temporary Reservation Mock Data
 // =========================================
 
-const reservation: CheckoutReservationDetails = {
-  checkInDate: '2027-01-05',
-  checkOutDate: '2027-01-08',
-  adults: 2,
-  children: 0,
-  roomsCount: 1,
-  nights: 3
-}
+const reservation = computed<CheckoutReservationDetails>(() => {
+  const selection = customerRoomSelection.value
+
+  // Use incoming reservation data.
+  if (selection) {
+    return {
+      checkInDate: selection.checkIn,
+      checkOutDate: selection.checkOut,
+      adults: selection.adults,
+      children: selection.children,
+      roomsCount: selection.rooms,
+      nights: selectedNights.value
+    }
+  }
+
+  // Temporary mock data for preview only.
+  return {
+    checkInDate: '2027-01-05',
+    checkOutDate: '2027-01-08',
+    adults: 2,
+    children: 0,
+    roomsCount: 1,
+    nights: 3
+  }
+})
 
 // =========================================
 // Temporary Price Mock Data
 // =========================================
 
-const priceBreakdown: BookingPriceBreakdown = {
-  currency: 'USD',
-  nightlyRate: 280,
-  nights: reservation.nights,
-  roomsCount: reservation.roomsCount,
-  subtotal: 840,
-  taxesAndFees: 84,
-  discountAmount: 0,
-  totalAmount: 924
-}
+
+// =========================================
+// Temporary Mock Price Breakdown
+// =========================================
+
+const priceBreakdown = computed<BookingPriceBreakdown>(() => {
+  const nightlyRate = 280
+  const nights = reservation.value.nights
+  const roomsCount = reservation.value.roomsCount
+
+  // Simulated pricing for frontend testing only.
+  const subtotal = nightlyRate * nights * roomsCount
+
+  const taxesAndFees = Number(
+    (subtotal * 0.10).toFixed(2)
+  )
+
+  return {
+    currency: 'USD',
+    nightlyRate,
+    nights,
+    roomsCount,
+    subtotal,
+    taxesAndFees,
+    discountAmount: 0,
+    totalAmount: Number(
+      (subtotal + taxesAndFees).toFixed(2)
+    )
+  }
+})
+
 
 // =========================================
 // Temporary Hotel Policies
@@ -272,7 +451,7 @@ const focusInvalidField = async () => {
 // =========================================
 
 const handleContinueToReview = async () => {
-  if (isSubmitting.value) return
+  if (isSubmitting.value || hasSelectionError.value) return
 
   hasAttemptedReview.value = true
 
@@ -315,27 +494,32 @@ const handleEditDetails = async () => {
 // Confirmation Permission
 // =========================================
 
+
 const canConfirmReservation = computed(() => {
   return (
     currentStep.value === 'review' &&
+    !hasIncomingSelection.value &&
+    !hasSelectionError.value &&
     isConfirmed.value &&
     hotelPolicies.length > 0 &&
     submissionStatus.value === 'idle' &&
     !isSubmitting.value
   )
 })
+
 // =========================================
 // Prepare Customer Booking Draft
 // =========================================
 
+
 const buildBookingDraft = (): CustomerBookingDraft => {
   return {
-    roomTypeId: selectedRoom.roomTypeId,
-    checkInDate: reservation.checkInDate,
-    checkOutDate: reservation.checkOutDate,
-    adults: reservation.adults,
-    children: reservation.children,
-    roomQuantity: reservation.roomsCount,
+    roomTypeId: selectedRoom.value.roomTypeId,
+    checkInDate: reservation.value.checkInDate,
+    checkOutDate: reservation.value.checkOutDate,
+    adults: reservation.value.adults,
+    children: reservation.value.children,
+    roomQuantity: reservation.value.roomsCount,
 
     guest: {
       fullName: guest.value.fullName.trim(),
@@ -346,6 +530,7 @@ const buildBookingDraft = (): CustomerBookingDraft => {
     }
   }
 }
+
 
 // =========================================
 // Temporary Mock Booking Submission
@@ -387,8 +572,10 @@ const createMockBooking = async (
 // =========================================
 
 const submitReservation = async () => {
-  // Prevent duplicate submissions.
+  // Prevent incomplete integration and duplicate submissions.
   if (
+    hasIncomingSelection.value ||
+    hasSelectionError.value ||
     isSubmitting.value ||
     submissionStatus.value === 'loading' ||
     submissionStatus.value === 'success'
@@ -396,6 +583,10 @@ const submitReservation = async () => {
     return
   }
 
+  // Require the correct checkout step.
+
+
+  // Keep existing code below.
   // Require the correct checkout step.
   const validStep =
     currentStep.value === 'review' ||
@@ -637,17 +828,52 @@ watch(
         No actual booking or payment will be created.
       </p>
     </div>
+    <!-- Invalid Room Selection -->
+<div
+  v-if="hasSelectionError"
+  class="rounded-xl border border-red-200 bg-red-50 p-5"
+  role="alert"
+>
+  <div class="flex items-start gap-3">
+    <Icon
+      name="lucide:alert-circle"
+      class="mt-0.5 h-5 w-5 shrink-0 text-red-600"
+    />
+
+    <div>
+      <h3 class="font-semibold text-red-800">
+        Incomplete Reservation Details
+      </h3>
+
+      <p class="mt-1 text-sm text-red-700">
+        Your room selection is incomplete or invalid.
+        Please return to the room selection page and
+        select your reservation details again.
+      </p>
+
+      <NuxtLink
+        to="/customer/room-list"
+        class="mt-4 inline-flex items-center gap-2
+               rounded-lg bg-[#233548] px-4 py-2
+               text-sm font-medium text-white"
+      >
+        <Icon name="lucide:arrow-left" class="h-4 w-4" />
+        Back to Room Selection
+      </NuxtLink>
+    </div>
+  </div>
+</div>
 
     <!-- ================================= -->
     <!-- STEP 1 & STEP 2 -->
     <!-- Details and Review -->
     <!-- ================================= -->
 
-    <div
-      v-if="currentStep !== 'result'"
-      class="grid grid-cols-1 items-start
-             gap-6 lg:grid-cols-12"
-    >
+   <div
+  v-if="!hasSelectionError && currentStep !== 'result'"
+  class="grid grid-cols-1 items-start
+         gap-6 lg:grid-cols-12"
+>
 
       <!-- Left Column -->
 
@@ -762,12 +988,15 @@ watch(
 
               <button
                 type="button"
+                :disabled="isSubmitting || hasSelectionError"
                 class="flex w-full items-center
-                       justify-center gap-2 rounded-lg
-                       bg-[#233548] px-5 py-3.5
-                       text-sm font-semibold text-white
-                       transition hover:bg-[#34495E]"
-                @click="handleContinueToReview"
+                      justify-center gap-2 rounded-lg
+                      bg-[#233548] px-5 py-3.5
+                      text-sm font-semibold text-white
+                      transition hover:bg-[#34495E]
+                      disabled:cursor-not-allowed
+                      disabled:opacity-50"
+               @click="handleContinueToReview"
               >
                 Continue to Review
 
@@ -778,6 +1007,17 @@ watch(
                 />
 
               </button>
+              <p
+                v-if="hasValidSelection"
+                class="rounded-lg border border-amber-200
+                      bg-amber-50 p-3 text-xs
+                      leading-relaxed text-amber-800"
+                role="status"
+              >
+                Room selection has been received.
+                Booking confirmation will be available
+                after room and pricing integration is complete.
+              </p>
 
               <p
                 class="text-center text-xs
@@ -906,9 +1146,9 @@ watch(
     <!-- ================================= -->
 
     <div
-      v-else
-      class="mx-auto w-full max-w-3xl space-y-4"
-    >
+  v-else-if="!hasSelectionError && currentStep === 'result'"
+  class="mx-auto w-full max-w-3xl space-y-4"
+>
 
       <BookingResult
         v-if="submissionStatus !== 'idle'"
