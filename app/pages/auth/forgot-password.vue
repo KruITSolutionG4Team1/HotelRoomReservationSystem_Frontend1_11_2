@@ -25,6 +25,11 @@ const errorMessage = ref<string>('')
 // 3. Submission State
 const isSubmitting = ref<boolean>(false)
 
+// Cloudflare Turnstile
+const turnstileToken = ref('')
+const turnstileWidget = ref<{ reset: () => void } | null>(null)
+const { isConfigured: turnstileEnabled } = useTurnstile()
+
 // 4. Email Validation
 function validateEmail(): boolean {
   emailError.value = ''
@@ -72,13 +77,20 @@ async function handleSubmit() {
     return
   }
 
+  if (turnstileEnabled.value && !turnstileToken.value) {
+    errorMessage.value = 'Please complete the verification challenge.'
+    turnstileWidget.value?.reset()
+    return
+  }
+
   // Start loading
   isSubmitting.value = true
 
   try {
 
     const response = await authService.forgotPassword(
-      email.value.trim()
+      email.value.trim(),
+      turnstileToken.value,
     )
 
     // Generic success — backend does not reveal whether the account exists
@@ -306,6 +318,15 @@ async function handleSubmit() {
           {{ emailError }}
         </p>
 
+      </div>
+
+      <!-- Cloudflare Turnstile -->
+      <div class="mb-4">
+        <CommonTurnstileWidget
+          ref="turnstileWidget"
+          v-model="turnstileToken"
+          action="forgot-password"
+        />
       </div>
 
       <!-- Submit Button -->

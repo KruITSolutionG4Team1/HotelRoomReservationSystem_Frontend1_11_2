@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { authService } from '~/services/authService'
 import type {
@@ -44,9 +44,48 @@ export const useAuthStore = defineStore('auth', () => {
   const accessToken = useCookie<string | null>('access_token', cookieOptions)
   const refreshToken = useCookie<string | null>('refresh_token', cookieOptions)
 
+  // "Remember me": when enabled the session cookies are rewritten with a
+  // 30-day Max-Age so they survive a browser restart. Without it they stay
+  // session cookies (cleared when the browser closes). The backend login
+  // contract has no remember field, so this is handled entirely client-side.
+  const REMEMBER_KEY = 'remember_me'
+  const REMEMBER_MAX_AGE = 60 * 60 * 24 * 30
+
+  function isRememberEnabled(): boolean {
+    if (import.meta.server) return false
+    return new RegExp(`(?:^|;\\s*)${REMEMBER_KEY}=1(?:;|$)`).test(document.cookie)
+  }
+
+  function setRemember(enabled: boolean): void {
+    if (import.meta.server) return
+    document.cookie = enabled
+      ? `${REMEMBER_KEY}=1; path=/; max-age=${REMEMBER_MAX_AGE}; samesite=lax`
+      : `${REMEMBER_KEY}=; path=/; max-age=0; samesite=lax`
+  }
+
+  // Re-write a token cookie with a Max-Age (matches Nuxt's useCookie encoding).
+  function persistTokenCookie(name: string, value: string): void {
+    if (import.meta.server || !isRememberEnabled()) return
+    document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))}; path=/; max-age=${REMEMBER_MAX_AGE}; samesite=lax`
+  }
+
+  function persistSessionCookies(): void {
+    if (accessToken.value) persistTokenCookie('access_token', accessToken.value)
+    if (refreshToken.value) persistTokenCookie('refresh_token', refreshToken.value)
+  }
+
+  // Nuxt's useCookie writes the token from a queued watcher that runs after the
+  // current synchronous block. Writing Max-Age here would be overwritten by that
+  // session-scoped write, so defer past the flush to make the 30-day expiry stick.
+  function schedulePersistSessionCookies(): void {
+    if (import.meta.server) return
+    nextTick(() => persistSessionCookies())
+  }
+
   const isAuthenticated = computed(() => Boolean(accessToken.value))
 
-  function setSession(payload: AuthResponse): void {
+  function setSession(payload: AuthResponse, remember = false): void {
+    setRemember(remember)
     if (payload.accessToken) {
       accessToken.value = payload.accessToken
     }
@@ -56,24 +95,31 @@ export const useAuthStore = defineStore('auth', () => {
     if (payload.user) {
       user.value = mapUser(payload.user)
     }
+    schedulePersistSessionCookies()
   }
 
   function setTokens(tokens: AuthTokens): void {
     accessToken.value = tokens.accessToken
     refreshToken.value = tokens.refreshToken
+    schedulePersistSessionCookies()
   }
 
   function clearSession(): void {
     accessToken.value = null
     refreshToken.value = null
     user.value = null
+    setRemember(false)
   }
 
-  async function login(credentials: LoginCredentials): Promise<User> {
+  async function login(
+    credentials: LoginCredentials,
+    turnstileToken?: string,
+    rememberMe = false,
+  ): Promise<User> {
     loading.value = true
     try {
-      const response = await authService.login(credentials)
-      setSession(response.data)
+      const response = await authService.login(credentials, turnstileToken)
+      setSession(response.data, rememberMe)
       return user.value as User
     } finally {
       loading.value = false
@@ -81,10 +127,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   // Registration does not create a session — email verification is required first.
-  async function register(payload: RegisterData): Promise<RegisterResponse> {
+  async function register(payload: RegisterData, turnstileToken?: string): Promise<RegisterResponse> {
     loading.value = true
     try {
-      const response = await authService.register(payload)
+      const response = await authService.register(payload, turnstileToken)
       return response.data
     } finally {
       loading.value = false

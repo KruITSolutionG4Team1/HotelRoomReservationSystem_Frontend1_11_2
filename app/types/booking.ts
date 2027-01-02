@@ -65,7 +65,7 @@ export interface CustomerBookingSummary {
   totalAmount: number
   currency: string
   bookingStatus: BookingStatus
-  paymentStatus: PaymentStatus
+  paymentStatus?: PaymentStatus
 }
 
 export interface CustomerBookingDetails extends CustomerBookingSummary {

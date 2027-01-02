@@ -43,6 +43,11 @@ const emailError = ref<string>('')
 const successMessage = ref<string>('')
 const errorMessage = ref<string>('')
 
+// Cloudflare Turnstile (resend verification)
+const turnstileToken = ref('')
+const turnstileWidget = ref<{ reset: () => void } | null>(null)
+const { isConfigured: turnstileEnabled } = useTurnstile()
+
 // 5. Resend loading state
 const isResending = ref<boolean>(false)
 const showResendForm = ref<boolean>(false)
@@ -190,13 +195,20 @@ async function handleResend() {
     return
   }
 
+  if (turnstileEnabled.value && !turnstileToken.value) {
+    errorMessage.value = 'Please complete the verification challenge.'
+    turnstileWidget.value?.reset()
+    return
+  }
+
   // Start loading
   isResending.value = true
 
   try {
 
     const response = await authService.resendVerification(
-      email.value.trim()
+      email.value.trim(),
+      turnstileToken.value,
     )
 
     successMessage.value =
@@ -462,6 +474,15 @@ async function handleResend() {
             {{ emailError }}
           </p>
 
+        </div>
+
+        <!-- Cloudflare Turnstile -->
+        <div class="mb-4">
+          <CommonTurnstileWidget
+            ref="turnstileWidget"
+            v-model="turnstileToken"
+            action="resend-verification"
+          />
         </div>
 
         <!-- Resend Button -->

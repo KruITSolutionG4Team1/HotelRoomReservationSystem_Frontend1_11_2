@@ -57,6 +57,11 @@ const isSubmitting = ref(false)
 const successMessage = ref('')
 const errorMessage = ref('')
 
+// Cloudflare Turnstile
+const turnstileToken = ref('')
+const turnstileWidget = ref<{ reset: () => void } | null>(null)
+const { isConfigured: turnstileEnabled } = useTurnstile()
+
 // 6. Validate Individual Field
 function validateField(field: keyof RegisterForm): boolean {
 
@@ -180,17 +185,26 @@ async function handleSubmit() {
     return
   }
 
+  if (turnstileEnabled.value && !turnstileToken.value) {
+    errorMessage.value = 'Please complete the verification challenge.'
+    turnstileWidget.value?.reset()
+    return
+  }
+
   // Start loading state
   isSubmitting.value = true
 
   try {
 
-    await authStore.register({
-      fullName: form.fullName.trim(),
-      email: form.email.trim().toLowerCase(),
-      phone: form.phone.trim(),
-      password: form.password,
-    })
+    await authStore.register(
+      {
+        fullName: form.fullName.trim(),
+        email: form.email.trim().toLowerCase(),
+        phone: form.phone.trim(),
+        password: form.password,
+      },
+      turnstileToken.value,
+    )
 
     // Registration requires email verification before login
     await navigateTo({
@@ -568,6 +582,15 @@ async function handleSubmit() {
           {{ errors.acceptTerms }}
         </p>
 
+      </div>
+
+      <!-- Cloudflare Turnstile -->
+      <div class="mb-4">
+        <CommonTurnstileWidget
+          ref="turnstileWidget"
+          v-model="turnstileToken"
+          action="register"
+        />
       </div>
 
       <!-- Submit Button -->

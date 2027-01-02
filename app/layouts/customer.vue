@@ -6,9 +6,18 @@ const route = useRoute()
 const mobileOpen = ref(false)
 const auth = useAuthStore()
 
-// Visitors get the public menu (no account links); signed-in users get
-// Home · Rooms · My Bookings · My Profile.
+// Visitors get the public menu (no account links); signed-in users get the
+// same main nav (Home · Rooms · About Us · Contact) with My Bookings and
+// My Profile living in the account dropdown only.
 const menuRole = computed<NavigationRole>(() => (auth.user ? 'customer' : 'public'))
+
+const toast = useToast()
+
+function handleNotificationsClick(): void {
+  toast.info('Notifications', 'You have no new notifications right now.', {
+    icon: 'lucide:bell',
+  })
+}
 
 const customerUser = computed<UserNavProfile | null>(() => {
   if (!auth.user) return null
@@ -54,7 +63,9 @@ const resolvedSubtitle = computed(() =>
       :user-menu="customerUserMenu"
       :loading="auth.loading"
       :brand-subtitle="resolvedSubtitle"
+      :show-notifications="Boolean(auth.user)"
       @toggle-mobile-menu="mobileOpen = true"
+      @notifications-click="handleNotificationsClick"
       @user-select="handleUserSelect"
       @logout="handleLogout"
     >

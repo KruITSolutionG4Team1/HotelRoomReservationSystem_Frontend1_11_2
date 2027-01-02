@@ -20,6 +20,10 @@ const emailError = ref('')
 const passwordError = ref('')
 const errorMessage = ref('')
 
+const turnstileToken = ref('')
+const turnstileWidget = ref<{ reset: () => void } | null>(null)
+const { isConfigured: turnstileEnabled } = useTurnstile()
+
 // Validate form
 const validateForm = () => {
   emailError.value = ''
@@ -70,14 +74,24 @@ const handlesLogin = async () => {
     return
   }
 
+  if (turnstileEnabled.value && !turnstileToken.value) {
+    errorMessage.value = 'Please complete the verification challenge.'
+    turnstileWidget.value?.reset()
+    return
+  }
+
   loading.value = true
   errorMessage.value = ''
 
   try {
-    const user = await authStore.login({
-      email: email.value.trim(),
-      password: password.value,
-    })
+    const user = await authStore.login(
+      {
+        email: email.value.trim(),
+        password: password.value,
+      },
+      turnstileToken.value,
+      rememberMe.value,
+    )
 
     const redirect = typeof route.query.redirect === 'string'
       ? route.query.redirect
@@ -206,6 +220,12 @@ const handlesLogin = async () => {
               </div>
 
               <div class="mt-6 mb-4">
+                <CommonTurnstileWidget
+                  ref="turnstileWidget"
+                  v-model="turnstileToken"
+                  action="login"
+                  class="mb-4"
+                />
                 <button
                   type="submit"
                   :disabled="loading"

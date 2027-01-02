@@ -181,7 +181,7 @@ const onSearchInput = (event: Event): void => {
         </form>
 
         <button
-          v-if="resolvedVariant === 'dashboard' && props.showNotifications"
+          v-if="props.showNotifications"
           type="button"
           aria-label="Notifications"
           :disabled="props.disabled || props.loading"

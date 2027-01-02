@@ -59,7 +59,7 @@ const paymentStatusMap: Record<PaymentStatus, { variant: BadgeVariant; label: st
 }
 
 const resolvedPaymentStatus = computed(() => {
-  if (!booking.value) return null
+  if (!booking.value?.paymentStatus) return null
   return paymentStatusMap[booking.value.paymentStatus]
 })
 

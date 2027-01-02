@@ -14,8 +14,8 @@ export const PUBLIC_NAV_ITEMS: NavItem[] = [
 export const CUSTOMER_NAV_ITEMS: NavItem[] = [
   { key: 'home', label: 'Home', to: '/customer/home', exact: true },
   { key: 'rooms', label: 'Rooms', to: '/customer/room-list' },
-  { key: 'bookings', label: 'My Bookings', to: '/customer/my-bookings' },
-  { key: 'profile', label: 'My Profile', to: '/customer/my-profile' },
+  { key: 'about', label: 'About Us', to: '/about' },
+  { key: 'contact', label: 'Contact', to: '/customer/home#contact' },
 ]
 
 const createStaffFooterItems = (profileRoute: string): NavItem[] => [
@@ -45,9 +45,8 @@ export const ROLE_NAVIGATION: Record<NavigationRole, RoleNavigationConfig> = {
     sections: [{ key: 'customer-main', items: CUSTOMER_NAV_ITEMS }],
     sidebarFooterItems: [],
     userMenu: [
-      { key: 'bookings', label: 'My Bookings', to: '/customer/my-bookings', icon: 'lucide:calendar-check' },
+      { key: 'bookings', label: 'My Bookings', to: '/customer/bookings', icon: 'lucide:calendar-check' },
       { key: 'services', label: 'Pre-check-in & Services', to: '/customer/pre-check-in', icon: 'lucide:concierge-bell' },
-      { key: 'notifications', label: 'Notifications & Reviews', to: '/customer/notifications', icon: 'lucide:bell' },
       { key: 'profile', label: 'My Profile', to: '/customer/my-profile', icon: 'lucide:user-circle' },
       { key: 'logout', label: 'Sign Out', icon: 'lucide:power', danger: true, dividerBefore: true },
     ],

@@ -267,7 +267,7 @@ export const useBookingService = () => {
     if (params.checkOutTo) query.checkOutTo = params.checkOutTo
 
     try {
-      const response = await $api.get('/api/v1/bookings/my-bookings', {
+      const response = await $api.get('/bookings/my-bookings', {
         params: query,
       })
       return {
@@ -275,7 +275,8 @@ export const useBookingService = () => {
         isMock: false,
       }
     } catch (err: unknown) {
-      const status = (err as { response?: { status?: number } })?.response?.status
+      const failure = err as { status?: number | null; response?: { status?: number } }
+      const status = failure.status ?? failure.response?.status
       if (!status || status === 404) {
         const allItems = Object.values(MOCK_BOOKING_DETAILS)
         const today = new Date().toISOString().slice(0, 10)
@@ -321,12 +322,13 @@ export const useBookingService = () => {
   ): Promise<{ data: CustomerBookingDetails; isMock: boolean }> => {
     try {
       const response = await $api.get(
-        `/api/v1/bookings/${encodeURIComponent(bookingId)}`,
+        `/bookings/${encodeURIComponent(bookingId)}`,
       )
       const payload = response.data?.data ?? response.data
       return { data: payload as CustomerBookingDetails, isMock: false }
     } catch (err: unknown) {
-      const status = (err as { response?: { status?: number } })?.response?.status
+      const failure = err as { status?: number | null; response?: { status?: number } }
+      const status = failure.status ?? failure.response?.status
       if ((!status || status === 404) && MOCK_BOOKING_DETAILS[bookingId]) {
         return { data: MOCK_BOOKING_DETAILS[bookingId], isMock: true }
       }

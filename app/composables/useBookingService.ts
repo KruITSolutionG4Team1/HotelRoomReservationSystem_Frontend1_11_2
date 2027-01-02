@@ -1,8 +1,10 @@
 import type {
   BookingHistoryQueryParams,
   BookingHistoryResponse,
+  BookingStatus,
   CustomerBookingDetails,
   CustomerBookingSummary,
+  PaymentStatus,
 } from '~/types/booking'
 
 export interface ExtendedBookingQueryParams extends BookingHistoryQueryParams {
@@ -211,6 +213,181 @@ const MOCK_BOOKING_DETAILS: Record<string, CustomerBookingDetails> = {
   },
 }
 
+// --- Backend payload shapes (see docs/api.md: Customer Reservations) ---
+
+interface MyReservationSummaryPayload {
+  bookingReference?: string
+  status?: string
+  roomTypeName?: string
+  checkInDate?: string
+  checkOutDate?: string
+  roomQuantity?: number
+  guestCount?: number
+  totalAmount?: number
+  currency?: string
+  createdAt?: string
+}
+
+interface MyReservationDetailPayload {
+  bookingReference?: string
+  status?: string
+  roomType?: {
+    id?: number
+    name?: string
+    bedType?: string
+    maxOccupancy?: number
+    facilities?: { name?: string }[]
+    images?: { imageUrl?: string }[]
+  }
+  guest?: { fullName?: string; email?: string; phone?: string }
+  checkInDate?: string
+  checkOutDate?: string
+  adults?: number
+  children?: number
+  guestCount?: number
+  roomQuantity?: number
+  specialRequests?: string
+  price?: {
+    nights?: number
+    rooms?: number
+    nightlyRate?: number
+    subtotal?: number
+    additionalFees?: number
+    discountAmount?: number
+    taxAmount?: number
+    totalAmount?: number
+    currency?: string
+  }
+  paymentSummary?: {
+    status?: string
+    amount?: number
+    receiptNumber?: string
+    paidAt?: string
+  }
+  createdAt?: string
+}
+
+const STATUS_TO_UI: Record<string, BookingStatus> = {
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  CHECKED_IN: 'CHECKED_IN',
+  CHECKED_OUT: 'CHECKED_OUT',
+  CANCELED: 'CANCELLED',
+  COMPLETED: 'CHECKED_OUT',
+  EXPIRED: 'CANCELLED',
+}
+
+const STATUS_TO_API: Record<string, string> = {
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  CHECKED_IN: 'CHECKED_IN',
+  CHECKED_OUT: 'CHECKED_OUT',
+  CANCELLED: 'CANCELED',
+}
+
+const PAYMENT_STATUS_TO_UI: Record<string, PaymentStatus> = {
+  PENDING: 'UNPAID',
+  SUCCESSFUL: 'PAID',
+  FAILED: 'UNPAID',
+  CANCELED: 'UNPAID',
+  REVERSED: 'REFUNDED',
+  REFUNDED: 'REFUNDED',
+  PARTIALLY_REFUNDED: 'PARTIALLY_PAID',
+}
+
+const formatDate = (value?: string): string => (value ? value.slice(0, 10) : '')
+
+const nightsBetween = (from?: string, to?: string): number => {
+  if (!from || !to) return 0
+  const diff = Date.parse(to) - Date.parse(from)
+  return diff > 0 ? Math.round(diff / 86_400_000) : 0
+}
+
+function mapSummary(raw: MyReservationSummaryPayload): CustomerBookingSummary {
+  return {
+    bookingId: raw.bookingReference ?? '',
+    bookingReference: raw.bookingReference ?? '',
+    roomType: raw.roomTypeName ?? 'Room',
+    roomName: raw.roomTypeName ?? 'Room',
+    checkInDate: formatDate(raw.checkInDate),
+    checkOutDate: formatDate(raw.checkOutDate),
+    bookingDate: formatDate(raw.createdAt),
+    adults: raw.guestCount ?? 0,
+    children: 0,
+    roomsCount: raw.roomQuantity ?? 1,
+    totalAmount: raw.totalAmount ?? 0,
+    currency: raw.currency ?? 'USD',
+    bookingStatus: STATUS_TO_UI[raw.status ?? ''] ?? 'PENDING',
+  }
+}
+
+function mapDetail(raw: MyReservationDetailPayload, fallbackId: string): CustomerBookingDetails {
+  const roomType = raw.roomType ?? {}
+  const price = raw.price
+  const currency = price?.currency ?? 'USD'
+  const nights = price?.nights ?? nightsBetween(raw.checkInDate, raw.checkOutDate)
+  const totalAmount = price?.totalAmount ?? 0
+  const payment = raw.paymentSummary
+  const paymentStatus = payment?.status ? PAYMENT_STATUS_TO_UI[payment.status] : undefined
+  const paidAmount =
+    payment && (payment.status === 'SUCCESSFUL' || payment.status === 'PARTIALLY_REFUNDED')
+      ? payment.amount ?? 0
+      : 0
+
+  return {
+    bookingId: raw.bookingReference ?? fallbackId,
+    bookingReference: raw.bookingReference ?? fallbackId,
+    roomType: roomType.name ?? 'Room',
+    roomName: roomType.name ?? 'Room',
+    checkInDate: formatDate(raw.checkInDate),
+    checkOutDate: formatDate(raw.checkOutDate),
+    bookingDate: formatDate(raw.createdAt),
+    adults: raw.adults ?? raw.guestCount ?? 0,
+    children: raw.children ?? 0,
+    roomsCount: raw.roomQuantity ?? 1,
+    totalAmount,
+    currency,
+    bookingStatus: STATUS_TO_UI[raw.status ?? ''] ?? 'PENDING',
+    paymentStatus,
+    nights,
+    guest: {
+      fullName: raw.guest?.fullName ?? 'Guest',
+      email: raw.guest?.email ?? '',
+      phone: raw.guest?.phone,
+      specialRequests: raw.specialRequests,
+    },
+    room: {
+      roomId: String(roomType.id ?? ''),
+      roomTypeId: String(roomType.id ?? ''),
+      roomName: roomType.name ?? '',
+      bedConfiguration: roomType.bedType,
+      maxGuests: roomType.maxOccupancy,
+      amenities: roomType.facilities?.map((facility) => facility.name).filter(Boolean) as string[],
+      image: roomType.images?.[0]?.imageUrl,
+    },
+    priceBreakdown: {
+      currency,
+      nightlyRate: price?.nightlyRate ?? 0,
+      nights,
+      roomsCount: price?.rooms ?? raw.roomQuantity ?? 1,
+      subtotal: price?.subtotal ?? 0,
+      taxesAndFees: (price?.taxAmount ?? 0) + (price?.additionalFees ?? 0),
+      discountAmount: price?.discountAmount ?? 0,
+      totalAmount,
+    },
+    paymentSummary: payment
+      ? {
+          paymentStatus: paymentStatus ?? 'UNPAID',
+          transactionReference: payment.receiptNumber,
+          paidAmount,
+          balanceDue: Math.max(0, totalAmount - paidAmount),
+          paidAt: payment.paidAt ? payment.paidAt.replace('T', ' ').slice(0, 16) : undefined,
+        }
+      : undefined,
+    hotelPolicies: [],
+  }
+}
+
 function normalizeSpringPageResponse(
   raw: any,
   requestedPage: number,
@@ -231,9 +408,9 @@ function normalizeSpringPageResponse(
   if (Array.isArray(payload?.items)) {
     return {
       items: payload.items as CustomerBookingSummary[],
-      total: Number(payload.total ?? payload.items.length),
-      page: Number(payload.page ?? requestedPage),
-      limit: Number(payload.limit ?? requestedLimit),
+      total: Number(payload.totalItems ?? payload.total ?? payload.items.length),
+      page: requestedPage,
+      limit: Number(payload.size ?? requestedLimit),
       totalPages: Math.max(1, Number(payload.totalPages ?? 1)),
     }
   }
@@ -259,31 +436,70 @@ export const useBookingService = () => {
   ): Promise<{ data: BookingHistoryResponse; isMock: boolean }> => {
     const uiPage = params.page ?? 1
     const limit = params.limit ?? 5
+    const searchTerm = params.search?.trim().toLowerCase() ?? ''
+
+    // Backend supports status + pagination only; search/timeframe/date filters
+    // are applied client-side over a single wide fetch.
+    const hasClientFilters =
+      Boolean(searchTerm) ||
+      Boolean(params.timeframe && params.timeframe !== 'ALL') ||
+      Boolean(params.checkInFrom) ||
+      Boolean(params.checkOutTo)
 
     const query: Record<string, string | number> = {
-      page: Math.max(0, uiPage - 1),
-      size: limit,
+      page: hasClientFilters ? 0 : Math.max(0, uiPage - 1),
+      size: hasClientFilters ? 200 : limit,
+      sort: 'createdAt,desc',
     }
-    if (params.search?.trim()) query.search = params.search.trim()
-    if (params.status && params.status !== 'ALL') query.status = params.status
-    if (params.timeframe && params.timeframe !== 'ALL') query.timeframe = params.timeframe
-    if (params.checkInFrom) query.checkInFrom = params.checkInFrom
-    if (params.checkOutTo) query.checkOutTo = params.checkOutTo
+    if (params.status && params.status !== 'ALL') {
+      query.status = STATUS_TO_API[params.status] ?? params.status
+    }
 
     try {
-      const response = await $api.get('/api/v1/bookings/my-bookings', {
+      const response = await $api.get('/me/reservations', {
         params: query,
       })
+      const normalized = normalizeSpringPageResponse(response.data, uiPage, limit)
+      const items = normalized.items.map((item) => mapSummary(item as MyReservationSummaryPayload))
+
+      if (!hasClientFilters) {
+        return { data: { ...normalized, items }, isMock: false }
+      }
+
+      const today = new Date().toISOString().slice(0, 10)
+      const filtered = items.filter((booking) => {
+        if (searchTerm) {
+          const matchRef = booking.bookingReference.toLowerCase().includes(searchTerm)
+          const matchRoom = booking.roomName.toLowerCase().includes(searchTerm)
+          if (!matchRef && !matchRoom) return false
+        }
+        if (params.timeframe === 'UPCOMING' && booking.checkInDate < today) return false
+        if (params.timeframe === 'PAST' && booking.checkInDate >= today) return false
+        if (params.checkInFrom && booking.checkInDate < params.checkInFrom) return false
+        if (params.checkOutTo && booking.checkOutDate > params.checkOutTo) return false
+        return true
+      })
+
+      const total = filtered.length
+      const totalPages = Math.max(1, Math.ceil(total / limit))
+      const start = (uiPage - 1) * limit
+
       return {
-        data: normalizeSpringPageResponse(response.data, uiPage, limit),
+        data: {
+          items: filtered.slice(start, start + limit),
+          total,
+          page: uiPage,
+          limit,
+          totalPages,
+        },
         isMock: false,
       }
     } catch (err: unknown) {
-      const status = (err as { response?: { status?: number } })?.response?.status
+      const failure = err as { status?: number | null; response?: { status?: number } }
+      const status = failure.status ?? failure.response?.status
       if (!status || status === 404) {
         const allItems = Object.values(MOCK_BOOKING_DETAILS)
         const today = new Date().toISOString().slice(0, 10)
-        const searchTerm = params.search?.trim().toLowerCase() ?? ''
 
         const filtered = allItems.filter((b) => {
           if (searchTerm) {
@@ -325,12 +541,13 @@ export const useBookingService = () => {
   ): Promise<{ data: CustomerBookingDetails; isMock: boolean }> => {
     try {
       const response = await $api.get(
-        `/api/v1/bookings/${encodeURIComponent(bookingId)}`,
+        `/me/reservations/${encodeURIComponent(bookingId)}`,
       )
       const payload = response.data?.data ?? response.data
-      return { data: payload as CustomerBookingDetails, isMock: false }
+      return { data: mapDetail(payload as MyReservationDetailPayload, bookingId), isMock: false }
     } catch (err: unknown) {
-      const status = (err as { response?: { status?: number } })?.response?.status
+      const failure = err as { status?: number | null; response?: { status?: number } }
+      const status = failure.status ?? failure.response?.status
       if ((!status || status === 404) && MOCK_BOOKING_DETAILS[bookingId]) {
         return { data: MOCK_BOOKING_DETAILS[bookingId], isMock: true }
       }

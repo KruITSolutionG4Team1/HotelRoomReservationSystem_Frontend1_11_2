@@ -32,7 +32,9 @@ const paymentStatusMap: Record<PaymentStatus, { variant: BadgeVariant; label: st
   REFUNDED: { variant: 'neutral', label: 'Payment: Refunded' },
 }
 
-const resolvedPaymentStatus = computed(() => paymentStatusMap[props.booking.paymentStatus])
+const resolvedPaymentStatus = computed(() =>
+  props.booking.paymentStatus ? paymentStatusMap[props.booking.paymentStatus] : undefined,
+)
 
 const detailRoute = computed(
   () => `/customer/bookings/${encodeURIComponent(props.booking.bookingId)}`,
@@ -66,6 +68,7 @@ const detailRoute = computed(
           :pulse="booking.bookingStatus === 'CHECKED_IN' || booking.bookingStatus === 'PENDING'"
         />
         <CommonStatusBadge
+          v-if="resolvedPaymentStatus"
           :variant="resolvedPaymentStatus.variant"
           :label="resolvedPaymentStatus.label"
         />

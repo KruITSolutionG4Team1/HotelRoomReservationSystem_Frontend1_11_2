@@ -21,18 +21,24 @@ const AUTH_ENDPOINTS = {
   resetPassword: '/auth/reset-password',
 } as const
 
+// Public auth endpoints require a Cloudflare Turnstile token when the backend
+// has TURNSTILE_ENABLED=true (sent as a header, not in the body).
+const publicAuthConfig = (turnstileToken?: string | null) => ({
+  isPublic: true as const,
+  skipAuthHandling: true as const,
+  headers: turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : undefined,
+})
+
 export const authService = {
-  login(credentials: LoginCredentials) {
+  login(credentials: LoginCredentials, turnstileToken?: string | null) {
     return apiClient.post<ApiResponse<AuthResponse>>(AUTH_ENDPOINTS.login, credentials, {
-      isPublic: true,
-      skipAuthHandling: true,
+      ...publicAuthConfig(turnstileToken),
     })
   },
 
-  register(payload: RegisterData) {
+  register(payload: RegisterData, turnstileToken?: string | null) {
     return apiClient.post<ApiResponse<RegisterResponse>>(AUTH_ENDPOINTS.register, payload, {
-      isPublic: true,
-      skipAuthHandling: true,
+      ...publicAuthConfig(turnstileToken),
     })
   },
 
@@ -64,19 +70,19 @@ export const authService = {
     )
   },
 
-  resendVerification(email: string) {
+  resendVerification(email: string, turnstileToken?: string | null) {
     return apiClient.post<ApiResponse<{ message: string }>>(
       AUTH_ENDPOINTS.resendVerification,
       { email },
-      { isPublic: true, skipAuthHandling: true },
+      publicAuthConfig(turnstileToken),
     )
   },
 
-  forgotPassword(email: string) {
+  forgotPassword(email: string, turnstileToken?: string | null) {
     return apiClient.post<ApiResponse<{ message: string }>>(
       AUTH_ENDPOINTS.forgotPassword,
       { email },
-      { isPublic: true, skipAuthHandling: true },
+      publicAuthConfig(turnstileToken),
     )
   },
 

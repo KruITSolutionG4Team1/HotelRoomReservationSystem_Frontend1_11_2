@@ -24,6 +24,14 @@ const headerUserMenu = computed<UserMenuItem[] | undefined>(() => {
   return getRoleNavigation(navRole).userMenu
 })
 
+const toast = useToast()
+
+function handleNotificationsClick(): void {
+  toast.info('Notifications', 'You have no new notifications right now.', {
+    icon: 'lucide:bell',
+  })
+}
+
 function handleUserSelect(item: UserMenuItem): void {
   if (item.key === 'logout') return
   mobileOpen.value = false
@@ -45,7 +53,9 @@ async function handleLogout(): Promise<void> {
       :user="headerUser"
       :user-menu="headerUserMenu"
       :loading="auth.loading"
+      :show-notifications="Boolean(auth.user)"
       @toggle-mobile-menu="mobileOpen = true"
+      @notifications-click="handleNotificationsClick"
       @user-select="handleUserSelect"
       @logout="handleLogout"
     />

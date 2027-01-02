@@ -21,7 +21,7 @@ const maxWidthClass = computed(() => (route.meta.maxWidthClass as string) || 'ma
       grid-cols-1
       lg:grid-cols-2
       content-start lg:content-stretch
-      bg-[#f0e0e0]
+      bg-[#f5f3ee]
     "
   >
     <!-- LEFT SIDE -->
@@ -156,7 +156,7 @@ const maxWidthClass = computed(() => (route.meta.maxWidthClass as string) || 'ma
         sm:px-6
         lg:px-8
         xl:px-12
-        bg-[#dbdbe9]
+        bg-[#f5f3ee]
       "
     >
       <div :class="['w-full', maxWidthClass]">
