@@ -94,3 +94,80 @@ export interface BookingHistoryResponse {
   limit: number
   totalPages: number
 }
+
+// =========================================
+// Customer Checkout Types
+// =========================================
+
+export type CheckoutStep =
+  | 'details'
+  | 'review'
+  | 'result'
+
+export type BookingSubmissionStatus =
+  | 'idle'
+  | 'loading'
+  | 'success'
+  | 'error'
+
+// =========================================
+// Selected Reservation Details
+// =========================================
+
+export interface CheckoutReservationDetails {
+  checkInDate: string
+  checkOutDate: string
+  adults: number
+  children: number
+  roomsCount: number
+  nights: number
+}
+
+// =========================================
+// Customer Booking Draft
+// Frontend data only — not an API payload
+// =========================================
+
+export interface CustomerBookingDraft {
+  roomTypeId: BookingRoomInfo['roomTypeId']
+  checkInDate: string
+  checkOutDate: string
+  adults: number
+  children: number
+  roomQuantity: number
+  guest: BookingGuestInfo
+}
+
+// =========================================
+// Customer Checkout Data
+// =========================================
+
+export interface CustomerCheckoutData {
+  room: BookingRoomInfo
+  reservation: CheckoutReservationDetails
+  guest: BookingGuestInfo
+  price: BookingPriceBreakdown
+  hotelPolicies: string[]
+  isConfirmed: boolean
+}
+
+// =========================================
+// Guest Information Validation
+// =========================================
+
+export type GuestInformationErrors = Partial<
+  Record<keyof BookingGuestInfo, string>
+>
+
+// =========================================
+// Mock Booking Submission
+// =========================================
+
+export type MockBookingScenario =
+  | 'success'
+  | 'error'
+
+export interface MockBookingCreationResult {
+  bookingReference: string
+  isMock: true
+}
