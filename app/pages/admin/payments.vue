@@ -15,6 +15,20 @@ const searchQuery = ref('')
 const statusFilter = ref<AdminPaymentStatus | ''>('')
 const selected = ref<AdminPaymentRecord | null>(null)
 
+const filteredPayments = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return payments.value.filter((p) => {
+    if (statusFilter.value && p.status !== statusFilter.value) return false
+    if (!q) return true
+    return (
+      p.transactionRef.toLowerCase().includes(q) ||
+      p.bookingCode.toLowerCase().includes(q) ||
+      (p.receiptNumber ?? '').toLowerCase().includes(q) ||
+      (p.recordedBy ?? '').toLowerCase().includes(q)
+    )
+  })
+})
+
 function statusBadgeClass(status: AdminPaymentStatus) {
   switch (status) {
     case 'PAID':
@@ -23,6 +37,10 @@ function statusBadgeClass(status: AdminPaymentStatus) {
       return 'bg-amber-50 text-amber-700'
     case 'FAILED':
       return 'bg-red-50 text-red-700'
+    case 'CANCELED':
+      return 'bg-slate-100 text-slate-600'
+    case 'REVERSED':
+      return 'bg-orange-50 text-orange-700'
     case 'REFUNDED':
     case 'PARTIALLY_REFUNDED':
       return 'bg-purple-50 text-purple-700'
@@ -35,11 +53,8 @@ async function fetchPayments() {
   loading.value = true
   error.value = null
   try {
-    const res = await paymentAdminService.list({
-      search: searchQuery.value.trim() || undefined,
-      status: statusFilter.value || undefined,
-    })
-    payments.value = res.items
+    const res = await paymentAdminService.list()
+    payments.value = res.items ?? []
   } catch (err) {
     error.value = normalizeApiError(err).message
   } finally {
@@ -47,7 +62,6 @@ async function fetchPayments() {
   }
 }
 
-watch(statusFilter, fetchPayments)
 onMounted(fetchPayments)
 </script>
 
@@ -67,7 +81,7 @@ onMounted(fetchPayments)
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="Search ref, booking, guest..."
+          placeholder="Search booking, ref, receipt..."
           class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#26364A]"
           @keyup.enter="fetchPayments"
         />
@@ -79,6 +93,8 @@ onMounted(fetchPayments)
           <option value="PAID">Paid</option>
           <option value="PENDING">Pending</option>
           <option value="FAILED">Failed</option>
+          <option value="CANCELED">Canceled</option>
+          <option value="REVERSED">Reversed</option>
           <option value="REFUNDED">Refunded</option>
           <option value="PARTIALLY_REFUNDED">Partially Refunded</option>
         </select>
@@ -103,7 +119,7 @@ onMounted(fetchPayments)
           <tr>
             <th class="px-4 py-3">Transaction Ref</th>
             <th class="px-4 py-3">Booking</th>
-            <th class="px-4 py-3">Guest</th>
+            <th class="px-4 py-3">Type</th>
             <th class="px-4 py-3">Method</th>
             <th class="px-4 py-3">Amount</th>
             <th class="px-4 py-3">Status</th>
@@ -111,10 +127,15 @@ onMounted(fetchPayments)
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
-          <tr v-for="item in payments" :key="item.id" class="hover:bg-[#F7F5F0]/50">
+          <tr v-if="!filteredPayments.length">
+            <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">
+              No payment records match your filters.
+            </td>
+          </tr>
+          <tr v-for="item in filteredPayments" :key="item.id" class="hover:bg-[#F7F5F0]/50">
             <td class="px-4 py-3 font-mono text-xs font-medium text-[#26364A]">{{ item.transactionRef }}</td>
             <td class="px-4 py-3 font-medium text-[#26364A]">{{ item.bookingCode }}</td>
-            <td class="px-4 py-3 text-[#34495E]">{{ item.guestName }}</td>
+            <td class="px-4 py-3 text-[#34495E]">{{ item.paymentType ?? '—' }}</td>
             <td class="px-4 py-3 text-slate-600">{{ item.method }}</td>
             <td class="px-4 py-3 font-semibold text-[#26364A]">{{ item.currency }} {{ item.amount.toFixed(2) }}</td>
             <td class="px-4 py-3">
@@ -151,16 +172,36 @@ onMounted(fetchPayments)
             <span class="font-medium text-[#26364A]">{{ selected.bookingCode }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-slate-500">Guest</span>
-            <span class="font-medium text-[#26364A]">{{ selected.guestName }}</span>
+            <span class="text-slate-500">Type</span>
+            <span class="font-medium text-[#26364A]">{{ selected.paymentType ?? '—' }}</span>
           </div>
           <div class="flex justify-between">
             <span class="text-slate-500">Amount</span>
             <span class="font-semibold text-[#26364A]">{{ selected.currency }} {{ selected.amount.toFixed(2) }}</span>
           </div>
+          <div v-if="selected.refundedAmount" class="flex justify-between">
+            <span class="text-slate-500">Refunded</span>
+            <span class="font-medium text-purple-700">{{ selected.currency }} {{ selected.refundedAmount.toFixed(2) }}</span>
+          </div>
           <div class="flex justify-between">
             <span class="text-slate-500">Method</span>
             <span class="font-medium text-[#26364A]">{{ selected.method }}</span>
+          </div>
+          <div v-if="selected.receiptNumber" class="flex justify-between">
+            <span class="text-slate-500">Receipt</span>
+            <span class="font-mono text-[#34495E]">{{ selected.receiptNumber }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Status</span>
+            <span class="font-medium text-[#26364A]">{{ selected.status.replace('_', ' ') }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Paid At</span>
+            <span class="text-[#34495E]">{{ selected.paidAt || '—' }}</span>
+          </div>
+          <div v-if="selected.recordedBy" class="flex justify-between">
+            <span class="text-slate-500">Recorded By</span>
+            <span class="text-[#34495E]">{{ selected.recordedBy }}</span>
           </div>
           <div class="flex justify-between">
             <span class="text-slate-500">Date</span>

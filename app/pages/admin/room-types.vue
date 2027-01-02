@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { roomAdminService } from '~/services/admin/roomAdminService'
 import { normalizeApiError } from '~/utils/normalizeApiError'
-import type { RoomType } from '~/types/admin'
+import type { RoomType, RoomTypeCategory } from '~/types/admin'
 
 definePageMeta({
   layout: 'admin',
@@ -20,11 +20,16 @@ const editingId = ref<string | null>(null)
 const saving = ref(false)
 const amenityInput = ref('')
 
+const categoryOptions: RoomTypeCategory[] = ['STANDARD', 'DELUXE', 'SUITE', 'FAMILY']
+
 const form = reactive({
   name: '',
   description: '',
   basePrice: 0,
   maxOccupancy: 2,
+  category: 'STANDARD' as RoomTypeCategory,
+  bedType: '',
+  roomSize: null as number | null,
   amenities: [] as string[],
   isActive: true,
 })
@@ -47,6 +52,9 @@ function openCreateModal() {
   form.description = ''
   form.basePrice = 0
   form.maxOccupancy = 2
+  form.category = 'STANDARD'
+  form.bedType = ''
+  form.roomSize = null
   form.amenities = []
   form.isActive = true
   amenityInput.value = ''
@@ -59,6 +67,9 @@ function openEditModal(rt: RoomType) {
   form.description = rt.description
   form.basePrice = rt.basePrice
   form.maxOccupancy = rt.maxOccupancy
+  form.category = rt.category ?? 'STANDARD'
+  form.bedType = rt.bedType ?? ''
+  form.roomSize = rt.roomSize ?? null
   form.amenities = [...rt.amenities]
   form.isActive = rt.isActive
   amenityInput.value = ''
@@ -79,18 +90,44 @@ function removeAmenity(index: number) {
 
 async function handleSave() {
   if (!form.name.trim()) {
-    toast.warning('Room type name is required.')
+    toast.error('Room type name is required.')
+    return
+  }
+  if (form.roomSize != null && form.roomSize > 0 && form.roomSize < 9) {
+    toast.error('Room size must be at least 9 m².')
     return
   }
   saving.value = true
   try {
-    if (editingId.value) {
-      await roomAdminService.updateRoomType(editingId.value, { ...form })
+    const payload = {
+      name: form.name.trim(),
+      category: form.category,
+      description: form.description.trim(),
+      basePrice: form.basePrice,
+      maxOccupancy: form.maxOccupancy,
+      bedType: form.bedType.trim() || undefined,
+      roomSize: form.roomSize != null && form.roomSize > 0 ? form.roomSize : undefined,
+    }
+
+    let id = editingId.value
+    if (id) {
+      const wasActive = roomTypes.value.find((r) => r.id === id)?.isActive
+      await roomAdminService.updateRoomType(id, payload)
+      if (wasActive !== form.isActive) {
+        await roomAdminService.setRoomTypeActive(id, form.isActive)
+      }
       toast.success('Room type updated.')
     } else {
-      await roomAdminService.createRoomType({ ...form })
+      const created = await roomAdminService.createRoomType({
+        ...payload,
+        active: form.isActive,
+      })
+      id = created.id
       toast.success('Room type created.')
     }
+
+    await roomAdminService.syncRoomTypeFacilities(id, form.amenities)
+
     showModal.value = false
     await fetchRoomTypes()
   } catch (err) {
@@ -168,6 +205,7 @@ onMounted(fetchRoomTypes)
               <h2 class="text-lg font-semibold text-[#26364A]">{{ rt.name }}</h2>
               <p class="text-sm font-medium text-[#34495E]">
                 ${{ rt.basePrice }}/night · Max {{ rt.maxOccupancy }} guests
+                <span v-if="rt.category" class="text-[#8A7561]"> · {{ rt.category }}</span>
               </p>
             </div>
             <span
@@ -243,15 +281,43 @@ onMounted(fetchRoomTypes)
             <input v-model="form.name" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-[#34495E] mb-1">Category</label>
+            <select v-model="form.category" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <option v-for="c in categoryOptions" :key="c" :value="c">{{ c }}</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-medium text-[#34495E] mb-1">Base Price ($)</label>
               <input v-model.number="form.basePrice" type="number" min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[#34495E] mb-1">Max Occupancy</label>
-              <input v-model.number="form.maxOccupancy" type="number" min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input v-model.number="form.maxOccupancy" type="number" min="1" max="50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
+            <div>
+              <label class="block text-xs font-medium text-[#34495E] mb-1">Size (m²)</label>
+              <input
+                v-model.number="form.roomSize"
+                type="number"
+                min="9"
+                step="0.5"
+                placeholder="optional"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-[#34495E] mb-1">Bed Type</label>
+            <input
+              v-model="form.bedType"
+              type="text"
+              placeholder="e.g. King Bed, Twin Beds"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
           </div>
 
           <div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { roomAdminService } from '~/services/admin/roomAdminService'
 import { normalizeApiError } from '~/utils/normalizeApiError'
-import type { AdminPhysicalRoom as PhysicalRoom } from '~/types/admin'
+import type { AdminPhysicalRoom as PhysicalRoom, PhysicalRoomStatus } from '~/types/admin'
 
 definePageMeta({
   layout: 'admin',
@@ -34,15 +34,17 @@ const filteredRooms = computed(() => {
   })
 })
 
-function statusBadgeClass(status: PhysicalRoom['operationalStatus']) {
+function statusBadgeClass(status: PhysicalRoomStatus) {
   switch (status) {
-    case 'AVAILABLE':
+    case 'READY':
       return 'bg-emerald-50 text-emerald-700'
     case 'OCCUPIED':
       return 'bg-blue-50 text-blue-700'
-    case 'MAINTENANCE':
+    case 'DIRTY':
       return 'bg-amber-50 text-amber-700'
-    case 'OUT_OF_SERVICE':
+    case 'CLEANING':
+      return 'bg-sky-50 text-sky-700'
+    case 'MAINTENANCE':
       return 'bg-red-50 text-red-700'
     default:
       return 'bg-slate-100 text-slate-600'
@@ -61,12 +63,12 @@ async function fetchRooms() {
   }
 }
 
-async function handleStatusChange(room: PhysicalRoom, newStatus: PhysicalRoom['operationalStatus']) {
+async function handleStatusChange(room: PhysicalRoom, newStatus: PhysicalRoomStatus) {
   const previous = room.operationalStatus
   room.operationalStatus = newStatus
   try {
-    await roomAdminService.updatePhysicalRoom(room.id, { operationalStatus: newStatus })
-    toast.success(`Room ${room.roomNumber} status updated to ${newStatus}.`)
+    await roomAdminService.updateRoomStatus(room.id, newStatus)
+    toast.success(`Room ${room.roomNumber} status updated to ${newStatus.replace('_', ' ')}.`)
   } catch (err) {
     room.operationalStatus = previous
     toast.error(normalizeApiError(err).message)
@@ -82,8 +84,14 @@ async function saveNotes() {
   if (!editingRoom.value) return
   savingNotes.value = true
   try {
-    await roomAdminService.updatePhysicalRoom(editingRoom.value.id, { notes: notesInput.value.trim() })
-    editingRoom.value.notes = notesInput.value.trim()
+    const notes = notesInput.value.trim()
+    const floorNumber = Number(editingRoom.value.floor)
+    await roomAdminService.updateRoom(editingRoom.value.id, {
+      roomNumber: editingRoom.value.roomNumber,
+      floorNumber: Number.isFinite(floorNumber) ? floorNumber : undefined,
+      notes,
+    })
+    editingRoom.value.notes = notes
     toast.success(`Room ${editingRoom.value.roomNumber} notes updated.`)
     editingRoom.value = null
   } catch (err) {
@@ -121,10 +129,11 @@ onMounted(fetchRooms)
           class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#26364A]"
         >
           <option value="">All Statuses</option>
-          <option value="AVAILABLE">Available</option>
+          <option value="READY">Ready</option>
           <option value="OCCUPIED">Occupied</option>
+          <option value="DIRTY">Dirty</option>
+          <option value="CLEANING">Cleaning</option>
           <option value="MAINTENANCE">Maintenance</option>
-          <option value="OUT_OF_SERVICE">Out of Service</option>
         </select>
       </div>
     </div>
@@ -166,10 +175,11 @@ onMounted(fetchRooms)
                 class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-[#26364A]"
                 @change="handleStatusChange(room, ($event.target as HTMLSelectElement).value as PhysicalRoom['operationalStatus'])"
               >
-                <option value="AVAILABLE">Available</option>
+                <option value="READY">Ready</option>
                 <option value="OCCUPIED">Occupied</option>
+                <option value="DIRTY">Dirty</option>
+                <option value="CLEANING">Cleaning</option>
                 <option value="MAINTENANCE">Maintenance</option>
-                <option value="OUT_OF_SERVICE">Out of Service</option>
               </select>
               <button
                 class="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#26364A] hover:bg-[#F7F5F0]"

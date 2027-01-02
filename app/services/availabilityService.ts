@@ -5,10 +5,10 @@ import type {
   AvailableRoom,
   AvailabilityResponse,
   RoomImage,
-  BedConfiguration,
 } from '~/types/availability'
 
-const AVAILABILITY_ENDPOINT = '/rooms/availability'
+// Backend: GET /availability/search (see docs/api.md — Availability Search)
+const AVAILABILITY_ENDPOINT = '/availability/search'
 
 type UnknownRecord = Record<string, unknown>
 
@@ -49,71 +49,14 @@ function normalizeImages(images: unknown): RoomImage[] {
     .filter((image) => image.url)
 }
 
-function normalizeBeds(beds: unknown): BedConfiguration[] {
-  if (!Array.isArray(beds)) return []
-
-  return beds.map((bed): BedConfiguration => {
-    const record = asRecord(bed)
-
-    return {
-      bedType: toText(record.bedType ?? record.type, 'Standard'),
-      quantity: toNumber(record.quantity ?? record.count, 1),
-    }
-  })
-}
-
-function normalizeRoom(room: unknown): AvailableRoom {
-  const record = asRecord(room)
-  const price = asRecord(record.price)
-
-  const availableQuantity = toNumber(
-    record.availableQuantity ?? record.availableRooms,
-    0
-  )
-
-  const rawStatus = record.availabilityStatus
-  const availabilityStatus: AvailableRoom['availabilityStatus'] =
-    rawStatus === 'LIMITED' || rawStatus === 'UNAVAILABLE'
-      ? rawStatus
-      : availableQuantity > 0
-        ? 'AVAILABLE'
-        : 'UNAVAILABLE'
-
-  return {
-    roomId: (record.roomId ?? record.id ?? '') as number | string,
-    roomTypeId: (record.roomTypeId ?? record.typeId ?? '') as number | string,
-    roomName: toText(record.roomName ?? record.name, 'Unnamed room'),
-    images: normalizeImages(record.images ?? record.imageUrls),
-    maxGuests: toNumber(
-      record.maxGuests ?? record.guestCapacity ?? record.capacity,
-      1
-    ),
-    beds: normalizeBeds(record.beds ?? record.bedConfiguration),
-    amenities: Array.isArray(record.amenities)
-      ? record.amenities.filter((item): item is string => typeof item === 'string')
-      : [],
-    availableQuantity,
-    price: {
-      amount: toNumber(price.amount ?? record.price ?? record.pricePerNight, 0),
-      currency: toText(price.currency, 'USD'),
-      perNight: toNumber(
-        price.perNight ??
-          record.pricePerNight ??
-          price.amount ??
-          record.price,
-        0
-      ),
-    },
-    availabilityStatus,
-  }
-}
-
 function extractRooms(payload: unknown): unknown[] {
   if (Array.isArray(payload)) return payload
 
   const record = asRecord(payload)
   const data = asRecord(record.data)
 
+  if (Array.isArray(record.roomTypes)) return record.roomTypes
+  if (Array.isArray(data.roomTypes)) return data.roomTypes
   if (Array.isArray(record.rooms)) return record.rooms
   if (Array.isArray(data.rooms)) return data.rooms
   if (Array.isArray(record.items)) return record.items
@@ -122,19 +65,62 @@ function extractRooms(payload: unknown): unknown[] {
   return []
 }
 
+// Maps one AvailableRoomTypeResponse ({ roomType, availableRooms, price })
+// onto the app's AvailableRoom shape.
+function normalizeRoomTypeEntry(entry: unknown): AvailableRoom | null {
+  const record = asRecord(entry)
+  const roomType = asRecord(record.roomType)
+  const price = asRecord(record.price)
+
+  const roomTypeId = roomType.id ?? record.roomTypeId
+  if (roomTypeId === undefined || roomTypeId === null || roomTypeId === '') {
+    return null
+  }
+
+  const availableQuantity = toNumber(record.availableRooms, 0)
+  const availabilityStatus: AvailableRoom['availabilityStatus'] =
+    availableQuantity <= 0 ? 'UNAVAILABLE' : availableQuantity <= 2 ? 'LIMITED' : 'AVAILABLE'
+
+  const bedType = toText(roomType.bedType, 'Standard')
+  const facilities = Array.isArray(roomType.facilities) ? roomType.facilities : []
+  const amenities = facilities
+    .map((facility) => toText(asRecord(facility).name, ''))
+    .filter(Boolean)
+
+  const nightlyRate = toNumber(price.nightlyRate, 0)
+
+  return {
+    roomId: roomTypeId as number | string,
+    roomTypeId: roomTypeId as number | string,
+    roomName: toText(roomType.name, 'Unnamed room'),
+    images: normalizeImages(roomType.images),
+    maxGuests: toNumber(roomType.maxOccupancy, 1),
+    beds: [{ bedType, quantity: 1 }],
+    amenities,
+    availableQuantity,
+    price: {
+      amount: toNumber(price.totalAmount, nightlyRate),
+      currency: toText(price.currency, 'USD'),
+      perNight: nightlyRate,
+    },
+    availabilityStatus,
+  }
+}
+
 // Maps the backend payload into the app's availability shape.
-// Update this function once the real backend DTO is available.
 export function adaptAvailability(
   payload: unknown,
   criteria: RoomSearchCriteria
 ): AvailabilityResponse {
   const rooms = extractRooms(payload)
+    .map(normalizeRoomTypeEntry)
+    .filter((room): room is AvailableRoom => room !== null)
   const record = asRecord(payload)
 
   return {
     searchCriteria: criteria,
-    rooms: rooms.map(normalizeRoom),
-    total: toNumber(record.total ?? record.totalElements, rooms.length),
+    rooms,
+    total: toNumber(record.total ?? record.totalItems ?? record.totalElements, rooms.length),
   }
 }
 
@@ -191,11 +177,11 @@ export async function getRoomAvailability(
 
   const response = await api.get<unknown>(AVAILABILITY_ENDPOINT, {
     params: {
-      checkIn: criteria.checkIn,
-      checkOut: criteria.checkOut,
+      checkInDate: criteria.checkIn,
+      checkOutDate: criteria.checkOut,
       adults: criteria.adults,
       children: criteria.children,
-      rooms: criteria.rooms,
+      roomQuantity: criteria.rooms,
     },
   })
 
